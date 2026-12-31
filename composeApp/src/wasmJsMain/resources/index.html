@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0875E1">
+    <meta name="description" content="AllbillGo Agency Management System">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="AllbillGo">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon.png">
+    <title>AllbillGo Agency</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body, #root {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        #root {
+            position: relative;
+        }
+        #ComposeTarget {
+            position: fixed;
+            top: 0;
+            left: 0;
+            display: block;
+        }
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #6750A4 0%, #7B61FF 100%);
+            color: white;
+        }
+        .loading-logo {
+            width: min(88vw, 560px);
+            height: auto;
+            border-radius: 4px;
+            background: white;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        .loading-logo img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: inherit;
+        }
+        .loading-text {
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        .loading-subtext {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        .loading-spinner {
+            margin-top: 24px;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .offline-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #F44336;
+            color: white;
+            padding: 12px 16px;
+            text-align: center;
+            z-index: 9999;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+        .offline-banner.visible {
+            transform: translateY(0);
+        }
+        .install-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            max-width: 400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            padding: 16px;
+            z-index: 9999;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+        .install-banner.visible {
+            transform: translateY(0);
+        }
+        .install-banner-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .install-banner-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 4px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .install-banner-icon img {
+            width: 100%;
+            height: 100%;
+        }
+        .install-banner-text {
+            flex: 1;
+        }
+        .install-banner-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .install-banner-desc {
+            font-size: 12px;
+            color: #666;
+        }
+        .install-banner-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .install-banner-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+        }
+        .install-banner-btn-primary {
+            background: #0875E1;
+            color: white;
+        }
+        .install-banner-btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <canvas id="ComposeTarget"></canvas>
+        <div class="loading-screen" id="loading-screen">
+            <div class="loading-logo">
+                <img src="./allbillgo_logo.png" alt="AllbillGo">
+            </div>
+            <div class="loading-subtext">Loading your business dashboard...</div>
+            <div class="loading-spinner"></div>
+        </div>
+    </div>
+
+    <div class="offline-banner" id="offline-banner">
+        <span>You're offline. Some features may be unavailable.</span>
+    </div>
+
+    <div class="install-banner" id="install-banner">
+        <div class="install-banner-content">
+            <div class="install-banner-icon">
+                <img src="./icons/icon.png" alt="">
+            </div>
+            <div class="install-banner-text">
+                <div class="install-banner-title">Install AllbillGo Agency</div>
+                <div class="install-banner-desc" id="install-banner-desc">Add to home screen for quick access</div>
+            </div>
+            <div class="install-banner-actions">
+                <button class="install-banner-btn install-banner-btn-secondary" id="install-dismiss">Not Now</button>
+                <button class="install-banner-btn install-banner-btn-primary" id="install-accept">Install</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Show/hide loading screen
+        const loadingScreen = document.getElementById('loading-screen');
+        const offlineBanner = document.getElementById('offline-banner');
+        const installBanner = document.getElementById('install-banner');
+
+        // Hide loading screen when app is ready
+        function hideLoadingScreen() {
+            loadingScreen.style.opacity = '0';
+            loadingScreen.style.transition = 'opacity 0.3s ease';
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+            }, 300);
+        }
+
+        // Handle online/offline
+        function updateOnlineStatus() {
+            if (navigator.onLine) {
+                offlineBanner.classList.remove('visible');
+            } else {
+                offlineBanner.classList.add('visible');
+            }
+        }
+
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+
+        // PWA install prompt and instructions for browsers without install prompts.
+        let deferredPrompt = null;
+        const installDescription = document.getElementById('install-banner-desc');
+        const installButton = document.getElementById('install-accept');
+        const appIsInstalled = window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installDescription.textContent = 'Install AllbillGo for offline access and quick launch.';
+            installButton.textContent = 'Install';
+            setTimeout(() => {
+                if (!appIsInstalled) {
+                installBanner.classList.add('visible');
+                }
+            }, 1500);
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                const promptEvent = deferredPrompt;
+                deferredPrompt = null;
+                promptEvent.prompt();
+                const { outcome } = await promptEvent.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                }
+                installBanner.classList.remove('visible');
+            } else {
+                if (installButton.textContent === 'Got it') {
+                    installBanner.classList.remove('visible');
+                    return;
+                }
+                installDescription.textContent = window.isSecureContext
+                    ? 'Use your browser menu and choose Install app or Add to Home Screen.'
+                    : 'App installation requires HTTPS, or localhost during development.';
+                installButton.textContent = 'Got it';
+            }
+        });
+
+        document.getElementById('install-dismiss').addEventListener('click', () => {
+            installBanner.classList.remove('visible');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredPrompt = null;
+            installBanner.classList.remove('visible');
+        });
+
+        if (!appIsInstalled) {
+            setTimeout(() => {
+                if (!deferredPrompt && !installBanner.classList.contains('visible')) {
+                    installDescription.textContent = window.isSecureContext
+                        ? 'Use your browser menu and choose Install app or Add to Home Screen.'
+                        : 'App installation requires HTTPS, or localhost during development.';
+                    installButton.textContent = 'How to install';
+                    installBanner.classList.add('visible');
+                }
+            }, 5000);
+        }
+
+        // Register Service Worker
+        if ('serviceWorker' in navigator && window.isSecureContext) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((registration) => {
+                        console.log('[SW] Registered:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.error('[SW] Registration failed:', error);
+                    });
+            });
+        } else if ('serviceWorker' in navigator) {
+            console.warn('[SW] Service workers require HTTPS or localhost.');
+        }
+
+        // Koin's WASM UUID generation calls crypto.randomUUID(), which is unavailable
+        // in some browsers when this app is served from a LAN IP over HTTP.
+        if (typeof globalThis.crypto.randomUUID !== 'function') {
+            Object.defineProperty(globalThis.crypto, 'randomUUID', {
+                configurable: true,
+                value: () => {
+                    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+                    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+                    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+                    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+                    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+                }
+            });
+        }
+
+        // Kotlin/WASM executable bundles start the application when loaded; `main` is not exported.
+        const composeAppScript = document.createElement('script');
+        composeAppScript.src = './composeApp.js';
+        composeAppScript.onload = hideLoadingScreen;
+        composeAppScript.onerror = () => {
+            loadingScreen.innerHTML = `
+                <div class="loading-text" style="color: #ff6b6b;">Failed to Load</div>
+                <div class="loading-subtext">Unable to load the application bundle.</div>
+                <button onclick="location.reload()" style="margin-top: 16px; padding: 12px 24px; background: white; color: #6750A4; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">Retry</button>
+            `;
+        };
+        document.body.appendChild(composeAppScript);
+    </script>
+</body>
+</html>

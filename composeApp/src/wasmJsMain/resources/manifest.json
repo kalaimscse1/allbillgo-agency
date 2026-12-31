@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "AllbillGo Agency",
+  "short_name": "AllbillGo",
+  "description": "AllbillGo Agency Management System",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0875E1",
+  "icons": [
+    {
+      "src": "icons/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["business", "productivity"]
+}
