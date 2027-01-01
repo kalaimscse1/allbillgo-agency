@@ -2,6 +2,7 @@ package com.resb.agencyonline.presentation.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,8 @@ import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Store
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -88,10 +91,10 @@ import org.jetbrains.compose.resources.painterResource
 import allbillgo_agency.composeapp.generated.resources.Res
 import allbillgo_agency.composeapp.generated.resources.allbillgo_logo
 
-private val LoginNavy = Color(0xFF073985)
-private val LoginBlue = Color(0xFF0875E1)
-private val LoginCyan = Color(0xFF37D5FF)
-private val LoginFieldBorder = Color(0xFFB8D8FF)
+private val LoginNavy = Color(0xFF0056B9)
+private val LoginBlue = Color(0xFF0056B9)
+private val LoginRed = Color(0xFFE41E26)
+private val LoginFieldBorder = Color(0xFFD1D1D1)
 
 @Composable
 fun LoginScreen(
@@ -136,133 +139,97 @@ fun LoginScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFE7F5FF),
+        color = Color.White,
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFD8F1FF), Color(0xFFF4FAFF), Color(0xFFD9EDFF)),
-                    ),
-                ),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             if (isWide) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 38.dp, vertical = 34.dp)
-                        .widthIn(max = 1440.dp),
-                    shape = RoundedCornerShape(30.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 18.dp),
-                ) {
-                    Row(Modifier.fillMaxSize()) {
-                        LoginBrandPanel(Modifier.weight(0.96f).fillMaxHeight())
-                        LoginFormPanel(
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            email = email,
-                            username = username,
-                            password = password,
-                            rememberMe = rememberMe,
-                            showPassword = showPassword,
-                            isFormValid = isFormValid,
-                            uiState = uiState,
-                            onEmailChange = {
-                                email = it
-                                viewModel.email = it
-                                viewModel.clearError()
-                            },
-                            onUsernameChange = {
-                                username = it
-                                viewModel.username = it
-                                viewModel.clearError()
-                            },
-                            onPasswordChange = {
-                                password = it
-                                viewModel.password = it
-                                viewModel.clearError()
-                            },
-                            onRememberMeChange = {
-                                rememberMe = it
-                                viewModel.rememberMe = it
-                            },
-                            onTogglePassword = { showPassword = !showPassword },
-                            onLogin = ::handleLogin,
-                            onRegister = { navigator.router.push(AppDestination.Registration()) },
-                            isCompact = false,
-                        )
-                    }
+                Row(Modifier.fillMaxSize()) {
+                    LoginBrandPanel(Modifier.weight(1f).fillMaxHeight())
+                    LoginFormPanel(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        email = email,
+                        username = username,
+                        password = password,
+                        rememberMe = rememberMe,
+                        showPassword = showPassword,
+                        isFormValid = isFormValid,
+                        uiState = uiState,
+                        onEmailChange = {
+                            email = it
+                            viewModel.email = it
+                            viewModel.clearError()
+                        },
+                        onUsernameChange = {
+                            username = it
+                            viewModel.username = it
+                            viewModel.clearError()
+                        },
+                        onPasswordChange = {
+                            password = it
+                            viewModel.password = it
+                            viewModel.clearError()
+                        },
+                        onRememberMeChange = {
+                            rememberMe = it
+                            viewModel.rememberMe = it
+                        },
+                        onTogglePassword = { showPassword = !showPassword },
+                        onLogin = ::handleLogin,
+                        onRegister = { navigator.router.push(AppDestination.Registration()) },
+                        isCompact = false,
+                    )
                 }
             } else {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(if (isCompact) 14.dp else 28.dp),
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    if (!isCompact) {
-                        LoginBrandPanel(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(190.dp)
-                                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)),
-                            compact = true,
-                        )
-                    } else {
-                        BrandWordmark(Modifier.padding(bottom = 16.dp))
-                    }
-                    Card(
+                    LoginBrandPanel(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 560.dp),
-                        shape = RoundedCornerShape(
-                            topStart = if (isCompact) 26.dp else 0.dp,
-                            topEnd = if (isCompact) 26.dp else 0.dp,
-                            bottomStart = 26.dp,
-                            bottomEnd = 26.dp,
-                        ),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
-                    ) {
-                        LoginFormPanel(
-                            modifier = Modifier.fillMaxWidth(),
-                            email = email,
-                            username = username,
-                            password = password,
-                            rememberMe = rememberMe,
-                            showPassword = showPassword,
-                            isFormValid = isFormValid,
-                            uiState = uiState,
-                            onEmailChange = {
-                                email = it
-                                viewModel.email = it
-                                viewModel.clearError()
-                            },
-                            onUsernameChange = {
-                                username = it
-                                viewModel.username = it
-                                viewModel.clearError()
-                            },
-                            onPasswordChange = {
-                                password = it
-                                viewModel.password = it
-                                viewModel.clearError()
-                            },
-                            onRememberMeChange = {
-                                rememberMe = it
-                                viewModel.rememberMe = it
-                            },
-                            onTogglePassword = { showPassword = !showPassword },
-                            onLogin = ::handleLogin,
-                            onRegister = { navigator.router.push(AppDestination.Registration()) },
-                            isCompact = isCompact,
-                            scrollContent = false,
-                        )
-                    }
+                            .height(240.dp),
+                        compact = true,
+                    )
+                    LoginFormPanel(
+                        modifier = Modifier.fillMaxWidth(),
+                        email = email,
+                        username = username,
+                        password = password,
+                        rememberMe = rememberMe,
+                        showPassword = showPassword,
+                        isFormValid = isFormValid,
+                        uiState = uiState,
+                        onEmailChange = {
+                            email = it
+                            viewModel.email = it
+                            viewModel.clearError()
+                        },
+                        onUsernameChange = {
+                            username = it
+                            viewModel.username = it
+                            viewModel.clearError()
+                        },
+                        onPasswordChange = {
+                            password = it
+                            viewModel.password = it
+                            viewModel.clearError()
+                        },
+                        onRememberMeChange = {
+                            rememberMe = it
+                            viewModel.rememberMe = it
+                        },
+                        onTogglePassword = { showPassword = !showPassword },
+                        onLogin = ::handleLogin,
+                        onRegister = { navigator.router.push(AppDestination.Registration()) },
+                        isCompact = isCompact,
+                        scrollContent = false,
+                    )
                 }
             }
         }
@@ -276,85 +243,68 @@ private fun LoginBrandPanel(
 ) {
     Box(
         modifier = modifier
-            .background(Brush.linearGradient(listOf(Color(0xFF0756B9), Color(0xFF0678D8), Color(0xFF003B86)))),
+            .background(Brush.verticalGradient(listOf(Color(0xFF0056B9), Color(0xFF003B86)))),
     ) {
+        // Red curve decoration
         Box(
             Modifier
-                .align(Alignment.TopStart)
-                .offset(x = (-70).dp, y = (-150).dp)
-                .size(360.dp)
-                .rotate(-35f)
-                .clip(RoundedCornerShape(80.dp))
-                .background(Color(0xFF12AFFF).copy(alpha = 0.28f)),
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .fillMaxHeight(0.4f)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, LoginRed.copy(alpha = 0.1f))
+                    )
+                )
         )
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = 130.dp, y = 110.dp)
-                .size(460.dp)
-                .rotate(-35f)
-                .clip(RoundedCornerShape(100.dp))
-                .background(Color(0xFF19C2FF).copy(alpha = 0.2f)),
-        )
+        if (!compact) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(0.82f)
+                    .width(5.dp)
+                    .clip(RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp))
+                    .background(Brush.verticalGradient(listOf(LoginRed, Color(0xFFFF7378), LoginRed))),
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = if (compact) 28.dp else 56.dp, vertical = if (compact) 18.dp else 44.dp),
-            horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start,
+                .padding(horizontal = if (compact) 24.dp else 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            BrandWordmark()
-            if (compact) return@Column
-
-            Spacer(Modifier.height(46.dp))
+            BrandWordmark(compact = compact)
+            Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
             Text(
-                "Complete Billing Solution",
+                "Smart Billing | Faster Business",
                 color = Color.White,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = if (compact) 14.sp else 18.sp,
+                fontWeight = FontWeight.Medium,
             )
-            Text(
-                "for Your Business",
-                color = LoginCyan,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(18.dp))
-            listOf("Fast & Secure", "Easy to Use", "Powerful Reports").forEach { benefit ->
-                Row(
-                    modifier = Modifier.padding(vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier
-                            .size(27.dp)
-                            .clip(CircleShape)
-                            .background(LoginCyan),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Default.Check, null, tint = LoginNavy, modifier = Modifier.size(19.dp))
-                    }
-                    Text(
-                        benefit,
-                        Modifier.padding(start = 14.dp),
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
+            Spacer(Modifier.height(if (compact) 12.dp else 32.dp))
+            if (compact) {
+                Icon(
+                    Icons.Default.ShoppingCart,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.18f),
+                    modifier = Modifier.size(72.dp),
+                )
+            } else {
+                BusinessIllustration(Modifier.fillMaxWidth(0.78f))
             }
-            Spacer(Modifier.weight(1f))
-            BusinessIllustration(Modifier.fillMaxWidth().height(250.dp))
         }
     }
 }
 
 @Composable
-private fun BrandWordmark(modifier: Modifier = Modifier) {
+private fun BrandWordmark(modifier: Modifier = Modifier, compact: Boolean = false) {
     Image(
         painter = painterResource(Res.drawable.allbillgo_logo),
         contentDescription = "AllbillGo",
         contentScale = ContentScale.Fit,
-        modifier = modifier.fillMaxWidth().height(120.dp),
+        modifier = modifier.fillMaxWidth().height(if (compact) 76.dp else 120.dp),
     )
 }
 
@@ -440,44 +390,34 @@ private fun LoginFormPanel(
     Column(
         modifier = modifier
             .then(if (scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            .padding(horizontal = if (isCompact) 22.dp else 46.dp, vertical = if (isCompact) 24.dp else 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (isCompact) 12.dp else 16.dp),
+            .padding(horizontal = if (isCompact) 28.dp else 64.dp, vertical = if (isCompact) 32.dp else 48.dp),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(82.dp)
-                .clip(CircleShape)
-                .background(Color.White)
-                .border(3.dp, Color(0xFFB9D9FF), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Default.Store, contentDescription = null, tint = LoginBlue, modifier = Modifier.size(43.dp))
-        }
         Text(
-            "Welcome Back",
-            color = LoginNavy,
-            fontSize = 28.sp,
+            "Sign In",
+            color = Color.Black,
+            fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(8.dp))
         Text(
-            "Sign in to your AllBillGo account",
-            color = Color(0xFF395783),
+            "Welcome back! Please login to your account.",
+            color = Color.Gray,
             fontSize = 16.sp,
-            textAlign = TextAlign.Center,
         )
-        LoginSeparator()
+        Spacer(Modifier.height(32.dp))
 
         LoginField(
             value = email,
             onValueChange = onEmailChange,
-            placeholder = "Email Address",
+            placeholder = "Email",
             icon = Icons.Default.Email,
             error = uiState is LoginViewModel.State.Error && email.isBlank(),
             keyboardType = KeyboardType.Email,
             imeAction = ImeAction.Next,
         )
+        Spacer(Modifier.height(16.dp))
         LoginField(
             value = username,
             onValueChange = onUsernameChange,
@@ -487,6 +427,7 @@ private fun LoginFormPanel(
             keyboardType = KeyboardType.Text,
             imeAction = ImeAction.Next,
         )
+        Spacer(Modifier.height(16.dp))
         LoginField(
             value = password,
             onValueChange = onPasswordChange,
@@ -502,7 +443,7 @@ private fun LoginFormPanel(
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -512,54 +453,37 @@ private fun LoginFormPanel(
                     onCheckedChange = onRememberMeChange,
                     colors = CheckboxDefaults.colors(
                         checkedColor = LoginBlue,
-                        uncheckedColor = Color(0xFF7492B5),
                     ),
                 )
                 Text(
                     "Remember Me",
                     fontSize = 14.sp,
-                    color = LoginNavy,
+                    color = Color.Black,
                 )
             }
             TextButton(onClick = {}) {
-                Text("Forgot Password?", color = Color(0xFF034CD1), fontWeight = FontWeight.SemiBold)
+                Text("Forgot Password?", color = LoginBlue, fontWeight = FontWeight.SemiBold)
             }
         }
+
+        Spacer(Modifier.height(24.dp))
 
         Button(
             onClick = onLogin,
             enabled = isFormValid && uiState !is LoginViewModel.State.Loading,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
-            shape = RoundedCornerShape(16.dp),
-            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                disabledContainerColor = Color(0xFF9BBFE7),
+                containerColor = LoginBlue,
             ),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF098CF4), Color(0xFF0849B7))))
-                    .padding(vertical = 15.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (uiState is LoginViewModel.State.Loading) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text(" Signing in...", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Login, contentDescription = null, tint = Color.White)
-                        Text(
-                            "Sign In",
-                            Modifier.padding(start = 12.dp),
-                            color = Color.White,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+            if (uiState is LoginViewModel.State.Loading) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Sign In", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Default.ArrowForward, null)
                 }
             }
         }
@@ -567,35 +491,25 @@ private fun LoginFormPanel(
         if (uiState is LoginViewModel.State.Error) {
             Text(
                 text = uiState.message,
-                color = Color(0xFFB3261E),
-                textAlign = TextAlign.Center,
-                fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth(),
+                color = Color.Red,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
 
-        OrSeparator()
-        TextButton(
-            onClick = onRegister,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 50.dp)
-                .border(1.5.dp, LoginBlue, RoundedCornerShape(15.dp)),
+        Spacer(Modifier.height(32.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
         ) {
-            Text("Register", color = Color(0xFF034CD1), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Don't have an account? ", color = Color.Gray)
+            Text(
+                "Register",
+                color = LoginRed,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { onRegister() }
+            )
         }
-        Text(
-            "Powered by Allbillgo",
-            color = LoginNavy,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            "© ${currentLocalDate().year} All Rights Reserved",
-            color = LoginNavy,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

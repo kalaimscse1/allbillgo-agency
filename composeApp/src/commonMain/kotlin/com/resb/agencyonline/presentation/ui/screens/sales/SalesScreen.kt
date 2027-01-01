@@ -1,6 +1,7 @@
 package com.resb.agencyonline.presentation.ui.screens.sales
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +54,51 @@ private const val SALES_PAGE_SIZE = 20
 
 @Composable
 fun SalesScreen(viewModel: SalesViewModel = org.koin.compose.koinInject()) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxSize()) {
+            ResponsiveAppBar(
+                title = if (selectedTab == 0) "Sales Counter" else "Sales History",
+                actions = {
+                    IconButton(
+                        onClick = {
+                            if (selectedTab == 0) {
+                                viewModel.loadSalesEntry(force = true)
+                            } else {
+                                viewModel.loadSales()
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh sales")
+                    }
+                },
+            )
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Counter") },
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("Sales History") },
+                )
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (selectedTab == 0) {
+                    SalesEntryScreen(viewModel)
+                } else {
+                    SalesHistoryContent(viewModel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SalesHistoryContent(viewModel: SalesViewModel) {
     val historyState by viewModel.historyState.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val fromDate by viewModel.fromDate.collectAsStateWithLifecycle()
@@ -107,14 +155,6 @@ fun SalesScreen(viewModel: SalesViewModel = org.koin.compose.koinInject()) {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize()) {
-            ResponsiveAppBar(
-                title = "Sales History",
-                actions = {
-                    IconButton(onClick = viewModel::loadSales) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh sales")
-                    }
-                },
-            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -21,6 +21,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,9 +40,33 @@ import com.resb.agencyonline.presentation.ui.components.PaginatedDataTable
 import com.resb.agencyonline.presentation.ui.components.ResponsiveAppBar
 import com.resb.agencyonline.presentation.ui.components.RowAction
 import com.resb.agencyonline.presentation.viewmodel.LedgerViewModel
+import com.resb.agencyonline.presentation.viewmodel.LedgerMasterViewModel
+import com.resb.agencyonline.presentation.ui.screens.admin.LedgerMasterList
 
 @Composable
-fun LedgerScreen(viewModel: LedgerViewModel = org.koin.compose.koinInject()) {
+fun LedgerScreen(
+    viewModel: LedgerViewModel = org.koin.compose.koinInject(),
+    masterViewModel: LedgerMasterViewModel = org.koin.compose.koinInject(),
+) {
+    var selectedTab by remember { mutableStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = selectedTab) {
+            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Ledger Masters") })
+            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Ledger Entries") })
+        }
+        if (selectedTab == 0) {
+            LedgerMasterList(viewModel = masterViewModel, modifier = Modifier.weight(1f))
+        } else {
+            LedgerEntriesScreen(viewModel = viewModel, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LedgerEntriesScreen(
+    viewModel: LedgerViewModel,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.listState.collectAsStateWithLifecycle()
     val ledgers by viewModel.ledgers.collectAsStateWithLifecycle()
     val formState by viewModel.formState.collectAsStateWithLifecycle()
@@ -69,7 +95,7 @@ fun LedgerScreen(viewModel: LedgerViewModel = org.koin.compose.koinInject()) {
         )
     }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize()) {
             ResponsiveAppBar(
                 title = "Ledger",

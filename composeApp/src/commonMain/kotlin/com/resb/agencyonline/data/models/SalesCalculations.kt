@@ -45,6 +45,43 @@ fun calculateSalesRowAmount(
     return boxes * unitRate + units * convertedRate - discountAmount
 }
 
+data class SalesEntryLineAmounts(
+    val grossAmount: Double,
+    val discountAmount: Double,
+    val gst: GstResult,
+)
+
+fun calculateSalesEntryLineAmounts(
+    quantity: Double,
+    rate: Double,
+    discountPercent: Double,
+    tax: Tax,
+    isTaxIncluded: Boolean,
+): SalesEntryLineAmounts {
+    require(quantity.isFinite() && quantity > 0.0) { "Quantity must be greater than zero" }
+    require(rate.isFinite() && rate >= 0.0) { "Rate must not be negative" }
+    require(discountPercent.isFinite() && discountPercent in 0.0..100.0) {
+        "Discount must be between 0 and 100 percent"
+    }
+
+    val grossAmount = quantity * rate
+    require(grossAmount.isFinite()) { "Line amount is too large" }
+    val discountAmount = grossAmount * discountPercent / 100.0
+    val amountAfterDiscount = grossAmount - discountAmount
+    val gst = calculateGst(
+        amount = amountAfterDiscount,
+        gstRate = tax.tax_per,
+        isInclusive = isTaxIncluded,
+        sgst = tax.sgst_per,
+        cgst = tax.cgst_per,
+    )
+    return SalesEntryLineAmounts(
+        grossAmount = grossAmount,
+        discountAmount = discountAmount,
+        gst = gst,
+    )
+}
+
 data class SalesTransactionChargeSetting(
     val row: String?,
     val tableName: String?,

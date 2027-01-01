@@ -149,6 +149,25 @@ class ApiRepositoryImpl(
 
     override suspend fun addLedgerEntry(request: TblLedgerDetailIdRequest): Result<TblLedgerDetailsIdResponse> = safeCall { apiService.addLedgerEntry(request) }
     override suspend fun checkLedgerExists(name: String): Result<Boolean> = safeCall { apiService.checkLedgerExists(name) }
+    override suspend fun getMasterLedgers(): Result<List<TblLedgerDetails>> = safeCall { apiService.getMasterLedgers() }
+    override suspend fun createMasterLedger(request: TblLedgerRequest): Result<TblLedgerDetails> = safeCall { apiService.createMasterLedger(request) }
+    override suspend fun updateMasterLedger(id: String, request: TblLedgerRequest): Result<Boolean> = safeCall { apiService.updateMasterLedger(id, request) }
+    override suspend fun deleteMasterLedger(id: String): Result<Boolean> = safeCall { apiService.deleteMasterLedger(id) }
+    override suspend fun getNextMasterLedgerCode(): Result<Map<String, String>> = safeCall { apiService.getNextMasterLedgerCode() }
+    override suspend fun getMasterLedgerOrder(): Result<Map<String, Long>> = safeCall { apiService.getMasterLedgerOrder() }
+    override suspend fun createMasterLedgerBalance(request: TblInvLedgerBalance): Result<TblInvLedgerBalance> = safeCall { apiService.createMasterLedgerBalance(request) }
+    override suspend fun updateMasterLedgerBalance(id: String, request: TblInvLedgerBalance): Result<Int> = safeCall { apiService.updateMasterLedgerBalance(id, request) }
+    override suspend fun getMasterBankDetails(ledgerName: String): Result<TblBankDetails> = safeCall { apiService.getMasterBankDetails(ledgerName) }
+    override suspend fun createMasterBankDetails(request: TblBankDetails): Result<TblBankDetails> = safeCall { apiService.createMasterBankDetails(request) }
+    override suspend fun updateMasterBankDetails(id: String, request: TblBankDetails): Result<Int> = safeCall { apiService.updateMasterBankDetails(id, request) }
+    override suspend fun getMasterGroups(): Result<List<TblGroupDetails>> = safeCall { apiService.getMasterGroups() }
+    override suspend fun createMasterGroup(request: TblGroupRequest): Result<TblGroupDetails> = safeCall { apiService.createMasterGroup(request) }
+    override suspend fun updateMasterGroup(id: String, request: TblGroupRequest): Result<Boolean> = safeCall { apiService.updateMasterGroup(id, request) }
+    override suspend fun deleteMasterGroup(id: String): Result<Boolean> = safeCall { apiService.deleteMasterGroup(id) }
+    override suspend fun checkMasterGroupExists(name: String): Result<Boolean> = safeCall { apiService.checkMasterGroupExists(name) }
+    override suspend fun getMasterGroupNatures(): Result<List<TblGroupNature>> = safeCall { apiService.getMasterGroupNatures() }
+    override suspend fun getNextMasterGroupCode(): Result<Map<String, String>> = safeCall { apiService.getNextMasterGroupCode() }
+    override suspend fun getMasterGroupOrder(): Result<Map<String, Long>> = safeCall { apiService.getMasterGroupOrder() }
 
     // Schemes
     override suspend fun getSchemes(page: Int, size: Int): Result<PaginatedResponse<Scheme>> = safeCall { apiService.getSchemes(page, size) }
@@ -213,6 +232,18 @@ class ApiRepositoryImpl(
         safeCall { apiService.updateSalesDetails(id, request) }
     override suspend fun deleteSalesDetails(id: Long): Result<Boolean> =
         safeCall { apiService.deleteSalesDetails(id) }
+    override suspend fun getSalesBatches(itemId: String): Result<List<TblBatchResponse>> =
+        safeCall { apiService.getSalesBatches(itemId) }
+    override suspend fun updateSalesItemStock(itemId: String, quantity: Double): Result<Int> =
+        safeCall { apiService.updateSalesItemStock(itemId, quantity) }
+    override suspend fun updateSalesBatchStock(batchNumber: String, stockQuantity: Double): Result<Int> =
+        safeCall { apiService.updateSalesBatchStock(batchNumber, stockQuantity) }
+    override suspend fun createSalesItemMovements(
+        requests: List<TblItemDetailsRequest>
+    ): Result<List<TblItemDetailsResponse>> =
+        safeCall { apiService.createSalesItemMovements(requests) }
+    override suspend fun savePurchaseWithDetails(request: PurchaseWithDetailsRequest): Result<PurchaseMasterResponse> =
+        safeCall { apiService.savePurchaseWithDetails(request) }
 
     // Settings
     override suspend fun getGeneralSettings(): Result<List<GeneralSettings>> = safeCall { apiService.getGeneralSettings() }
@@ -337,6 +368,7 @@ class ApiRepositoryImpl(
     override suspend fun getDashboardStats(): Result<DashboardStats> = safeCall { apiService.getDashboardStats() }
     override suspend fun getSalesReport(fromDate: String, toDate: String, branchId: Long?): Result<List<SalesDetailsReportResponse>> = safeCall { apiService.getSalesReport(fromDate, toDate, branchId) }
     override suspend fun getWeeklySales(): Result<List<WeeklySalesData>> = safeCall { apiService.getWeeklySales() }
+    override suspend fun getPayModeAmountApp(): Result<List<PaymentModeData>> = safeCall { apiService.getPayModeAmountApp() }
     override suspend fun getStockReport(branchId: Long?, godownId: Long?): Result<List<StockReportItem>> = safeCall { apiService.getStockReport(branchId, godownId) }
     override suspend fun getOutstandingReport(): Result<List<OutstandingReportItem>> = safeCall { apiService.getOutstandingReport() }
 

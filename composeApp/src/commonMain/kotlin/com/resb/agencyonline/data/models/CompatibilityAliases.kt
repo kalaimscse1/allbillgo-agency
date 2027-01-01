@@ -16,30 +16,16 @@ data class PaginatedResponse<T>(
 
 @Serializable
 data class DashboardStats(
-    val totalSales: Double = 0.0,
-    val totalOrders: Int = 0,
-    val totalExpenses: Double = 0.0,
-    val cashSales: Double = 0.0,
-    val creditSales: Double = 0.0,
-    val cardSales: Double = 0.0,
-    val upiSales: Double = 0.0,
-    val totalPurchases: Double = 0.0,
-    val totalReceivable: Double = 0.0,
-    val totalOutstanding: Double = 0.0,
-    val todaySales: Double = 0.0,
-    val todayCollections: Double = 0.0,
-    val totalCustomers: Int = 0,
-    val lowStockItems: Int = 0
+    val total_purchase: Double,
+    val total_sales: Double,
+    val cust_outstanding: Double,
+    val supp_outstanding: Double
 )
 
 @Serializable
 data class WeeklySalesData(
-    val date: String = "",
-    val totalSales: Double = 0.0,
-    val cashSales: Double = 0.0,
-    val creditSales: Double = 0.0,
-    val cardSales: Double = 0.0,
-    val upiSales: Double = 0.0
+    val date: String,
+    val amount: Double
 )
 
 @Serializable

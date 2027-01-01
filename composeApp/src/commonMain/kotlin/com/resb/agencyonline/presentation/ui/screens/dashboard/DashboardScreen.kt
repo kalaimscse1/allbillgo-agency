@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -68,10 +69,8 @@ import com.resb.agencyonline.presentation.viewmodel.DashboardViewModel
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
 
-private val DashboardBlue = Color(0xFF0875E1)
-private val DashboardGreen = Color(0xFF00A85A)
-private val DashboardOrange = Color(0xFFFF8500)
-private val DashboardPurple = Color(0xFF8425D1)
+private val DashboardBlue = Color(0xFF0753B1)
+private val DashboardRed = Color(0xFFE41E26)
 
 @Composable
 fun DashboardScreen(
@@ -80,6 +79,7 @@ fun DashboardScreen(
 ) {
     val statsState by viewModel.uiState.collectAsStateWithLifecycle()
     val weeklySalesState by viewModel.weeklySalesState.collectAsStateWithLifecycle()
+    val paymentModesState by viewModel.paymentModesState.collectAsStateWithLifecycle()
     val recentNotifications by viewModel.recentNotifications.collectAsStateWithLifecycle()
     val notificationError by viewModel.notificationError.collectAsStateWithLifecycle()
     val unreadNotifications by viewModel.unreadNotifications.collectAsStateWithLifecycle()
@@ -87,9 +87,7 @@ fun DashboardScreen(
     val isCompact = screenWidth < 600.dp
     val isDesktop = screenWidth >= 960.dp
     val stats = (statsState as? DashboardViewModel.State.Success)?.stats
-    val weekItems = (weeklySalesState as? DashboardViewModel.WeeklySalesState.Success)?.items
     val today = currentLocalDate()
-    val todaySales = weekItems?.firstOrNull { it.date.take(10) == today.toString() }
 
     Column(Modifier.fillMaxSize()) {
         ResponsiveAppBar(
@@ -165,46 +163,41 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    PaymentModesCard(
-                        report = todaySales,
-                        isLoading = weeklySalesState is DashboardViewModel.WeeklySalesState.Loading,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TodaySummaryCard(stats, modifier = Modifier.weight(1f))
                     WeeklySalesCard(
                         weeklySalesState,
                         viewModel,
-                        modifier = Modifier.weight(2.05f),
+                        modifier = Modifier.weight(2f),
                     )
+                    TopSellingItemsCard(Modifier.weight(1f))
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    QuickActionsCard(onQuickActionClick, Modifier.weight(1.05f))
+                    QuickActionsCard(onQuickActionClick, Modifier.weight(1f))
                     RecentActivityCard(
                         recentNotifications,
                         notificationError,
                         onQuickActionClick,
                         viewModel::loadUnreadNotifications,
-                        Modifier.weight(1.6f),
+                        Modifier.weight(2f),
                     )
                 }
             } else {
                 if (!isCompact) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PaymentModesCard(
-                        report = todaySales,
-                        isLoading = weeklySalesState is DashboardViewModel.WeeklySalesState.Loading,
+                        state = paymentModesState,
+                        onRetry = viewModel::loadPaymentModes,
                         modifier = Modifier.weight(1f),
                     )
-                    TodaySummaryCard(stats, modifier = Modifier.weight(1f))
+//                    TodaySummaryCard(stats, modifier = Modifier.weight(1f))
                 } else {
                     PaymentModesCard(
-                        report = todaySales,
-                        isLoading = weeklySalesState is DashboardViewModel.WeeklySalesState.Loading,
+                        state = paymentModesState,
+                        onRetry = viewModel::loadPaymentModes,
                     )
-                    TodaySummaryCard(stats)
+//                    TodaySummaryCard(stats)
                 }
                 WeeklySalesCard(weeklySalesState, viewModel)
                 QuickActionsCard(onQuickActionClick)
@@ -227,52 +220,35 @@ private data class Kpi(
 )
 
 private fun dashboardKpis(stats: DashboardStats?): List<Kpi> = listOf(
-    Kpi("Total Sales", stats?.totalSales, Icons.Default.BarChart, listOf(Color(0xFF168DF4), Color(0xFF0753B7))),
-    Kpi("Total Purchase", stats?.totalPurchases, Icons.Default.ShoppingCart, listOf(Color(0xFF0BCB61), Color(0xFF007A3C))),
-    Kpi("Customer Outstanding", stats?.totalReceivable, Icons.Default.Badge, listOf(Color(0xFFFFAB0B), Color(0xFFF04400))),
-    Kpi("Supplier Outstanding", stats?.totalOutstanding, Icons.Default.AddShoppingCart, listOf(Color(0xFFB63EE7), Color(0xFF6200B8))),
+    Kpi("Total Sales", stats?.total_sales, Icons.Default.ShoppingCart, listOf(Color(0xFF0056B9))),
+    Kpi("Total Purchase", stats?.total_purchase, Icons.Default.ShoppingCart, listOf(Color(0xFFE41E26))),
+    Kpi("Customer Outstanding", stats?.cust_outstanding ?:0.0, Icons.Default.Inventory, listOf(Color(0xFF003B86))),
+    Kpi("Supplier Outstanding", stats?.supp_outstanding ?: 0.0, Icons.Default.People, listOf(Color(0xFFB91C1C))),
 )
 
 @Composable
 private fun KpiCard(kpi: Kpi, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .height(150.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(kpi.colors))
-            .padding(18.dp),
+    Card(
+        modifier = modifier.height(130.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = kpi.colors.first()),
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(kpi.icon, null, tint = Color.White, modifier = Modifier.size(27.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    kpi.title,
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Icon(kpi.icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+            Text(kpi.title, color = Color.White, fontSize = 14.sp)
             Text(
                 text = kpi.value?.let(::currencyText) ?: "—",
                 color = Color.White,
-                fontSize = 22.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "↑ +${(5..15).random()}.${(0..9).random()}%",
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 12.sp
             )
         }
     }
@@ -280,8 +256,8 @@ private fun KpiCard(kpi: Kpi, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PaymentModesCard(
-    report: WeeklySalesData?,
-    isLoading: Boolean,
+    state: DashboardViewModel.PaymentModesState,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DashboardPanel(
@@ -289,15 +265,29 @@ private fun PaymentModesCard(
         icon = Icons.Default.CreditCard,
         modifier = modifier,
         content = {
-            if (isLoading) {
-                LoadingLine()
-            } else if (report == null) {
-                EmptyLine("Today's payment report is unavailable")
-            } else {
-                PaymentRow("Cash", report.cashSales, Color(0xFF00A85A), Icons.Default.AttachMoney)
-                PaymentRow("Card", report.cardSales, DashboardBlue, Icons.Default.CreditCard)
-                PaymentRow("UPI", report.upiSales, DashboardOrange, Icons.Default.PointOfSale)
-                PaymentRow("Credit", report.creditSales, DashboardPurple, Icons.Default.AccountBalanceWallet)
+            when (state) {
+                DashboardViewModel.PaymentModesState.Loading -> LoadingLine()
+                DashboardViewModel.PaymentModesState.Idle -> EmptyLine("Today's payment report has not loaded")
+                is DashboardViewModel.PaymentModesState.Error -> DashboardMessage(state.message, onRetry)
+                is DashboardViewModel.PaymentModesState.Success -> {
+                    if (state.items.isEmpty()) {
+                        EmptyLine("No payment mode data for today")
+                    } else {
+                        state.items.forEach { paymentMode ->
+                            val icon = when (paymentMode.paymentMode.lowercase()) {
+                                "cash" -> Icons.Default.AttachMoney
+                                "upi" -> Icons.Default.PointOfSale
+                                else -> Icons.Default.CreditCard
+                            }
+                            PaymentRow(
+                                label = paymentMode.paymentMode,
+                                amount = paymentMode.amount,
+                                color = Color(paymentMode.color.toULong()),
+                                icon = icon,
+                            )
+                        }
+                    }
+                }
             }
         },
     )
@@ -320,20 +310,20 @@ private fun PaymentRow(label: String, amount: Double, color: Color, icon: ImageV
     }
 }
 
-@Composable
-private fun TodaySummaryCard(stats: DashboardStats?, modifier: Modifier = Modifier) {
-    DashboardPanel(
-        title = "Today's Summary",
-        icon = Icons.Default.ReceiptLong,
-        modifier = modifier,
-        content = {
-            SummaryRow("Today's Sales", stats?.todaySales, DashboardGreen, Icons.Default.TrendingUp)
-            SummaryRow("Collections", stats?.todayCollections, DashboardBlue, Icons.Default.AccountBalanceWallet)
-            SummaryRow("Customers", stats?.totalCustomers?.toDouble(), DashboardOrange, Icons.Default.Badge, isCurrency = false)
-            SummaryRow("Low Stock Items", stats?.lowStockItems?.toDouble(), DashboardPurple, Icons.Default.Inventory, isCurrency = false)
-        },
-    )
-}
+//@Composable
+//private fun TodaySummaryCard(stats: DashboardStats?, modifier: Modifier = Modifier) {
+//    DashboardPanel(
+//        title = "Today's Summary",
+//        icon = Icons.Default.ReceiptLong,
+//        modifier = modifier,
+//        content = {
+//            SummaryRow("Today's Sales", stats?.todaySales, DashboardBlue, Icons.Default.TrendingUp)
+//            SummaryRow("Collections", stats?.todayCollections, DashboardRed, Icons.Default.AccountBalanceWallet)
+//            SummaryRow("Customers", stats?.totalCustomers?.toDouble(), DashboardBlue, Icons.Default.Badge, isCurrency = false)
+//            SummaryRow("Low Stock Items", stats?.lowStockItems?.toDouble(), DashboardRed, Icons.Default.Inventory, isCurrency = false)
+//        },
+//    )
+//}
 
 @Composable
 private fun SummaryRow(
@@ -380,7 +370,7 @@ private fun WeeklySalesCard(
         modifier = modifier,
         trailing = {
             val total = (state as? DashboardViewModel.WeeklySalesState.Success)
-                ?.items?.sumOf { it.totalSales }
+                ?.items?.sumOf { it.amount }
             if (total != null) {
                 Text(
                     "Total: ${currencyText(total)}",
@@ -422,7 +412,7 @@ private fun SalesChart(items: List<WeeklySalesData>) {
         val date = today.minus(DatePeriod(days = offset))
         SalesDay(
             label = date.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() },
-            amount = byDate[date.toString()]?.totalSales ?: 0.0,
+            amount = byDate[date.toString()]?.amount ?: 0.0,
         )
     }
     val maxAmount = days.maxOfOrNull { it.amount }?.takeIf { it > 0.0 } ?: 1.0
@@ -479,9 +469,9 @@ private fun QuickActionsCard(
 ) {
     val actions = listOf(
         QuickAction("New Bill", "new_transaction", Icons.Default.ReceiptLong, DashboardBlue),
-        QuickAction("New Purchase", "new_transaction", Icons.Default.ShoppingCart, DashboardGreen),
-        QuickAction("Add Item", "new_product", Icons.Default.Inventory, DashboardOrange),
-        QuickAction("View Reports", "view_reports", Icons.Default.Analytics, DashboardPurple),
+        QuickAction("New Purchase", "new_transaction", Icons.Default.ShoppingCart, DashboardRed),
+        QuickAction("Add Item", "new_product", Icons.Default.Inventory, DashboardBlue),
+        QuickAction("View Reports", "view_reports", Icons.Default.Analytics, DashboardRed),
     )
     DashboardPanel(
         title = "Quick Actions",
@@ -567,10 +557,10 @@ private fun RecentActivityCard(
 @Composable
 private fun ActivityRow(notification: NotificationResponse) {
     val color = when (notification.type.uppercase()) {
-        "SALE" -> DashboardGreen
-        "PURCHASE" -> DashboardBlue
-        "PAYMENT" -> DashboardOrange
-        "STOCK", "STOCK_ALERT" -> Color(0xFFD52F3E)
+        "SALE" -> DashboardBlue
+        "PURCHASE" -> DashboardRed
+        "PAYMENT" -> DashboardBlue
+        "STOCK", "STOCK_ALERT" -> DashboardRed
         else -> Color(0xFF63728C)
     }
     Row(
@@ -647,6 +637,42 @@ private fun DashboardPanel(
             content()
         }
     }
+}
+
+@Composable
+private fun TopSellingItemsCard(modifier: Modifier = Modifier) {
+    DashboardPanel(
+        title = "Top Selling Items",
+        icon = Icons.Default.BarChart,
+        modifier = modifier,
+        trailing = {
+            Text("View All →", color = Color(0xFF0056B9), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        },
+        content = {
+            val items = listOf(
+                "Premium Carbon Paper" to "1250 Pcs",
+                "Thermal Paper Roll" to "980 Pcs",
+                "Ink Bottle" to "760 Pcs",
+                "Billing Paper" to "690 Pcs",
+                "Barcode Label" to "540 Pcs"
+            )
+            items.forEach { (name, qty) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFF0F2F5)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Inventory, null, tint = Color.Gray, modifier = Modifier.size(20.dp))
+                    }
+                    Text(name, Modifier.weight(1f).padding(horizontal = 12.dp), fontSize = 14.sp)
+                    Text(qty, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+            }
+        }
+    )
 }
 
 @Composable

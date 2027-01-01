@@ -1,5 +1,10 @@
 package com.resb.agencyonline.presentation.ui.screens
 
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.material.icons.filled.*
 
 import androidx.compose.foundation.layout.Box
@@ -14,8 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.resb.agencyonline.presentation.navigation.MainDestination
@@ -25,9 +33,11 @@ import com.resb.agencyonline.presentation.ui.components.NavigationDrawerItem
 import com.resb.agencyonline.presentation.ui.components.ResponsiveAppBar
 import com.resb.agencyonline.presentation.ui.components.ResponsiveScaffold
 import com.resb.agencyonline.presentation.ui.components.NavigationItem
+import com.resb.agencyonline.presentation.ui.components.buildBranchOptions
 import com.resb.agencyonline.presentation.viewmodel.DashboardViewModel
 import com.resb.agencyonline.presentation.viewmodel.InventoryViewModel
 import com.resb.agencyonline.presentation.viewmodel.LedgerViewModel
+import com.resb.agencyonline.presentation.viewmodel.LedgerMasterViewModel
 import com.resb.agencyonline.presentation.viewmodel.NotificationViewModel
 import com.resb.agencyonline.presentation.viewmodel.ReportViewModel
 import com.resb.agencyonline.presentation.viewmodel.SettingsViewModel
@@ -76,6 +86,7 @@ import com.resb.agencyonline.presentation.ui.screens.inventory.PhysicalStockScre
 import com.resb.agencyonline.presentation.ui.screens.inventory.ProductsScreen
 import com.resb.agencyonline.presentation.ui.screens.inventory.GodownsScreen
 import com.resb.agencyonline.presentation.ui.screens.accounting.LedgerScreen
+import com.resb.agencyonline.presentation.ui.screens.admin.GroupManagementScreen
 import com.resb.agencyonline.presentation.ui.screens.accounting.SchemesScreen
 import com.resb.agencyonline.presentation.ui.screens.accounting.CustomersScreen
 import com.resb.agencyonline.presentation.ui.screens.accounting.DayCloseScreen
@@ -95,6 +106,8 @@ import com.resb.agencyonline.presentation.ui.screens.admin.CounterManagementScre
 import com.resb.agencyonline.presentation.ui.screens.system.NotificationsScreen
 import com.resb.agencyonline.presentation.ui.screens.system.BackupSyncScreen
 import com.resb.agencyonline.presentation.ui.screens.sales.SalesScreen
+import com.resb.agencyonline.presentation.ui.screens.sales.SalesEntryScreen
+import com.resb.agencyonline.presentation.ui.screens.purchase.PurchaseEntryScreen
 // Screen components
 
 val LocalMainNavigator = compositionLocalOf<MainNavigator> { error("No MainNavigator provided") }
@@ -126,6 +139,7 @@ fun MainScreen(
     customerViewModel: CustomerViewModel = org.koin.compose.koinInject(),
     settingsViewModel: SettingsViewModel = org.koin.compose.koinInject(),
     ledgerViewModel: LedgerViewModel = org.koin.compose.koinInject(),
+    ledgerMasterViewModel: LedgerMasterViewModel = org.koin.compose.koinInject(),
     schemeViewModel: SchemeViewModel = org.koin.compose.koinInject(),
     staffViewModel: StaffViewModel = org.koin.compose.koinInject(),
     reportViewModel: ReportViewModel = org.koin.compose.koinInject(),
@@ -192,48 +206,78 @@ fun MainScreen(
             },
             onDrawerClose = { /* Drawer closes automatically */ },
             content = { padding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                ) {
-                    // Render current screen based on destination
-                    when (val destination = childStack.active.instance) {
-                        is AppNavigator.DashboardComponent -> DashboardScreen(
-                            viewModel = dashboardViewModel,
-                            onQuickActionClick = { action ->
-                                handleQuickAction(action, mainNavigator)
+                Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+                    MainSubHeader(
+                        currentDestination = currentDestination,
+                        companyName = drawerProfile.companyName,
+                        companyLoading = drawerProfile.companyLoading,
+                        profileError = drawerProfile.companyError ?: drawerProfile.staffError,
+                        onProfileRetry = dashboardViewModel::loadDrawerProfile,
+                        companyMasterCode = companyMasterCode,
+                        canSwitchBranches = canSwitchBranches,
+                        branches = branches,
+                        selectedBranchCode = selectedBranchCode,
+                        staffName = drawerProfile.staffName,
+                        branchLoading = branchLoading,
+                        branchError = branchError,
+                        onBranchRetry = { branchLoadVersion++ },
+                        onBranchSelected = { branchCode ->
+                            if (branchCode != selectedBranchCode) {
+                                localRepository.saveCompanyCode(branchCode)
+                                reloadBrowserPage()
                             }
-                        )
-                        is AppNavigator.SalesComponent -> SalesScreen(viewModel = salesViewModel)
-                        is AppNavigator.TransactionsComponent -> TransactionsScreen(viewModel = transactionViewModel)
-                        is AppNavigator.PhysicalStockComponent -> PhysicalStockScreen(viewModel = physicalStockViewModel)
-                        is AppNavigator.ProductsComponent -> ProductsScreen(viewModel = productViewModel)
-                        is AppNavigator.GodownsComponent -> GodownsScreen(viewModel = godownViewModel)
-                        is AppNavigator.LedgerComponent -> LedgerScreen(viewModel = ledgerViewModel)
-                        is AppNavigator.SchemesComponent -> SchemesScreen(viewModel = schemeViewModel)
-                        is AppNavigator.CustomersComponent -> CustomersScreen(viewModel = customerViewModel)
-                        is AppNavigator.DayCloseComponent -> DayCloseScreen(viewModel = dayCloseViewModel)
-                        is AppNavigator.ReportsComponent -> ReportsScreen(viewModel = reportViewModel)
-                        is AppNavigator.SettingsComponent -> SettingsScreen(viewModel = settingsViewModel)
-                        is AppNavigator.MenuManagementComponent -> MenuManagementScreen(viewModel = menuViewModel)
-                        is AppNavigator.MenuSettingsComponent -> MenuSettingsScreen(viewModel = menuMasterViewModel)
-                        is AppNavigator.MenuItemsComponent -> MenuItemSettingsScreen(viewModel = menuMasterViewModel)
-                        is AppNavigator.MenuCategoriesComponent -> MenuCategorySettingsScreen(viewModel = menuMasterViewModel)
-                        is AppNavigator.ItemCategoryGroupsComponent -> ItemCategoryGroupScreen(viewModel = menuMasterViewModel)
-                        is AppNavigator.StaffManagementComponent -> StaffManagementScreen(viewModel = staffViewModel)
-                        is AppNavigator.VoucherManagementComponent -> VoucherManagementScreen(viewModel = voucherViewModel)
-                        is AppNavigator.VehicleManagementComponent -> VehicleManagementScreen(viewModel = vehicleViewModel)
-                        is AppNavigator.RoleManagementComponent -> RoleManagementScreen(viewModel = roleViewModel)
-                        is AppNavigator.AreaManagementComponent -> AreaManagementScreen(viewModel = areaViewModel)
-                        is AppNavigator.CounterManagementComponent -> CounterManagementScreen(viewModel = counterViewModel)
-                        is AppNavigator.NotificationsComponent -> NotificationsScreen(viewModel = notificationViewModel)
-                        is AppNavigator.BackupSyncComponent -> BackupSyncScreen(viewModel = backupViewModel)
-                        else -> Box(modifier = Modifier.fillMaxSize()) {
-                            androidx.compose.material3.Text(
-                                text = "Screen not implemented: ${destination::class.simpleName}",
-                                modifier = Modifier.padding(16.dp)
+                        }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .background(Color(0xFFF0F2F5))
+                    ) {
+                        // Render current screen based on destination
+                        when (val destination = childStack.active.instance) {
+                            is AppNavigator.DashboardComponent -> DashboardScreen(
+                                viewModel = dashboardViewModel,
+                                onQuickActionClick = { action ->
+                                    handleQuickAction(action, mainNavigator)
+                                }
                             )
+                            is AppNavigator.SalesComponent -> SalesScreen(viewModel = salesViewModel)
+                            is AppNavigator.SalesEntryComponent -> SalesEntryScreen(viewModel = salesViewModel)
+                            is AppNavigator.PurchaseEntryComponent -> PurchaseEntryScreen()
+                            is AppNavigator.TransactionsComponent -> TransactionsScreen(viewModel = transactionViewModel)
+                            is AppNavigator.PhysicalStockComponent -> PhysicalStockScreen(viewModel = physicalStockViewModel)
+                            is AppNavigator.ProductsComponent -> ProductsScreen(viewModel = productViewModel)
+                            is AppNavigator.GodownsComponent -> GodownsScreen(viewModel = godownViewModel)
+                            is AppNavigator.LedgerComponent -> LedgerScreen(
+                                viewModel = ledgerViewModel,
+                                masterViewModel = ledgerMasterViewModel,
+                            )
+                            is AppNavigator.GroupsComponent -> GroupManagementScreen(viewModel = ledgerMasterViewModel)
+                            is AppNavigator.SchemesComponent -> SchemesScreen(viewModel = schemeViewModel)
+                            is AppNavigator.CustomersComponent -> CustomersScreen(viewModel = customerViewModel)
+                            is AppNavigator.DayCloseComponent -> DayCloseScreen(viewModel = dayCloseViewModel)
+                            is AppNavigator.ReportsComponent -> ReportsScreen(viewModel = reportViewModel)
+                            is AppNavigator.SettingsComponent -> SettingsScreen(viewModel = settingsViewModel)
+                            is AppNavigator.MenuManagementComponent -> MenuManagementScreen(viewModel = menuViewModel)
+                            is AppNavigator.MenuSettingsComponent -> MenuSettingsScreen(viewModel = menuMasterViewModel)
+                            is AppNavigator.MenuItemsComponent -> MenuItemSettingsScreen(viewModel = menuMasterViewModel)
+                            is AppNavigator.MenuCategoriesComponent -> MenuCategorySettingsScreen(viewModel = menuMasterViewModel)
+                            is AppNavigator.ItemCategoryGroupsComponent -> ItemCategoryGroupScreen(viewModel = menuMasterViewModel)
+                            is AppNavigator.StaffManagementComponent -> StaffManagementScreen(viewModel = staffViewModel)
+                            is AppNavigator.VoucherManagementComponent -> VoucherManagementScreen(viewModel = voucherViewModel)
+                            is AppNavigator.VehicleManagementComponent -> VehicleManagementScreen(viewModel = vehicleViewModel)
+                            is AppNavigator.RoleManagementComponent -> RoleManagementScreen(viewModel = roleViewModel)
+                            is AppNavigator.AreaManagementComponent -> AreaManagementScreen(viewModel = areaViewModel)
+                            is AppNavigator.CounterManagementComponent -> CounterManagementScreen(viewModel = counterViewModel)
+                            is AppNavigator.NotificationsComponent -> NotificationsScreen(viewModel = notificationViewModel)
+                            is AppNavigator.BackupSyncComponent -> BackupSyncScreen(viewModel = backupViewModel)
+                            else -> Box(modifier = Modifier.fillMaxSize()) {
+                                androidx.compose.material3.Text(
+                                    text = "Screen not implemented: ${destination::class.simpleName}",
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -243,25 +287,6 @@ fun MainScreen(
                     currentDestination = currentDestination,
                     onDestinationClick = drawerNavigate,
                     unreadNotifications = unreadNotifications,
-                    companyName = drawerProfile.companyName,
-                    staffName = drawerProfile.staffName,
-                    roleName = drawerProfile.roleName,
-                    companyLoading = drawerProfile.companyLoading,
-                    staffLoading = drawerProfile.staffLoading,
-                    profileError = drawerProfile.companyError ?: drawerProfile.staffError,
-                    onProfileRetry = dashboardViewModel::loadDrawerProfile,
-                    branches = branches,
-                    companyMasterCode = companyMasterCode,
-                    selectedBranchCode = selectedBranchCode,
-                    branchLoading = branchLoading,
-                    branchError = branchError,
-                    onBranchRetry = { branchLoadVersion++ },
-                    onBranchSelected = { branchCode ->
-                        if (branchCode != selectedBranchCode) {
-                            localRepository.saveCompanyCode(branchCode)
-                            reloadBrowserPage()
-                        }
-                    },
                     onLogout = onLogout,
                 )
             },
@@ -275,6 +300,157 @@ fun MainScreen(
                 )
             }
         )
+    }
+}
+
+@Composable
+private fun MainSubHeader(
+    currentDestination: MainDestination,
+    companyName: String?,
+    companyLoading: Boolean,
+    profileError: String?,
+    onProfileRetry: () -> Unit,
+    companyMasterCode: String,
+    canSwitchBranches: Boolean,
+    branches: List<BranchResponse>,
+    selectedBranchCode: String,
+    staffName: String?,
+    branchLoading: Boolean,
+    branchError: String?,
+    onBranchRetry: () -> Unit,
+    onBranchSelected: (String) -> Unit
+) {
+    val branchOptions = remember(branches, companyMasterCode, companyName) {
+        buildBranchOptions(branches, companyMasterCode, companyName)
+    }
+    val selectedBranchName = branchOptions.firstOrNull { it.branch_code == selectedBranchCode }?.company_name
+        ?: if (selectedBranchCode.isNotBlank() && selectedBranchCode != companyMasterCode) selectedBranchCode
+        else companyName?.takeIf(String::isNotBlank) ?: "Main Branch"
+    var branchMenuExpanded by remember { mutableStateOf(false) }
+    val isCompact = com.resb.agencyonline.presentation.ui.components.currentScreenWidthDp() < 600.dp
+    val sectionTitle = when (currentDestination) {
+        MainDestination.Dashboard -> "Dashboard"
+        MainDestination.Sales, MainDestination.SalesEntry -> "Sales"
+        MainDestination.PurchaseEntry -> "Purchase"
+        MainDestination.Inventory, MainDestination.Transactions, MainDestination.PhysicalStock,
+        MainDestination.Products, MainDestination.Godowns -> "Inventory"
+        MainDestination.Ledger, MainDestination.Groups, MainDestination.Schemes,
+        MainDestination.Customers, MainDestination.DayClose -> "Accounts"
+        MainDestination.Reports -> "Reports"
+        MainDestination.Settings -> "Settings"
+        MainDestination.MenuManagement, MainDestination.MenuSettings, MainDestination.MenuItems,
+        MainDestination.MenuCategories, MainDestination.ItemCategoryGroups, MainDestination.StaffManagement,
+        MainDestination.VoucherManagement, MainDestination.VehicleManagement, MainDestination.RoleManagement,
+        MainDestination.AreaManagement, MainDestination.CounterManagement -> "Masters"
+        MainDestination.Notifications -> "Notifications"
+        MainDestination.BackupSync -> "Backup & Restore"
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFFF9FBFF),
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (isCompact) 12.dp else 24.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Home, null, tint = Color(0xFF0056B9))
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(sectionTitle, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF092C64))
+                    Text(
+                        companyName?.takeIf(String::isNotBlank)
+                            ?: if (companyLoading) "Loading company…" else "Company",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64748B),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (profileError != null) {
+                    IconButton(onClick = onProfileRetry) {
+                        Icon(Icons.Default.Refresh, "Retry profile loading", tint = Color(0xFF0056B9))
+                    }
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (canSwitchBranches && branchOptions.isNotEmpty()) {
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFF0F5FF))
+                                .clickable { branchMenuExpanded = true }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Business, null, modifier = Modifier.size(16.dp), tint = Color(0xFF0056B9))
+                            Spacer(Modifier.width(8.dp))
+                            Text(selectedBranchName, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp))
+                            Icon(Icons.Default.ArrowDropDown, null)
+                        }
+                        DropdownMenu(expanded = branchMenuExpanded, onDismissRequest = { branchMenuExpanded = false }) {
+                            branchOptions.forEach { branch ->
+                                DropdownMenuItem(
+                                    text = { Text(branch.company_name) },
+                                    onClick = {
+                                        branchMenuExpanded = false
+                                        onBranchSelected(branch.branch_code)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFF0F5FF))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Default.Business, null, modifier = Modifier.size(16.dp), tint = Color(0xFF0056B9))
+                        Spacer(Modifier.width(8.dp))
+                        Text(selectedBranchName, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (canSwitchBranches && branchLoading) {
+                    Text("Loading branches…", fontSize = 11.sp, color = Color(0xFF64748B))
+                } else if (canSwitchBranches && branchError != null) {
+                    TextButton(onClick = onBranchRetry) { Text("Retry", fontSize = 11.sp) }
+                }
+
+                if (!isCompact) Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFF0F5FF))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.CalendarToday, null, modifier = Modifier.size(16.dp), tint = Color(0xFF0056B9))
+                    Spacer(Modifier.width(8.dp))
+                    Text("01/12/2026 - 31/12/2026", fontSize = 14.sp)
+                    Icon(Icons.Default.ArrowDropDown, null)
+                }
+
+                // Profile
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF0056B9)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(staffName ?: "Admin", fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.ArrowDropDown, null)
+                }
+            }
+        }
     }
 }
 

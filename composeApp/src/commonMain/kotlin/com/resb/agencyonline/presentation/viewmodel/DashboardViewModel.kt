@@ -49,6 +49,16 @@ class DashboardViewModel(
     private val _weeklySalesState = MutableStateFlow<WeeklySalesState>(WeeklySalesState.Idle)
     val weeklySalesState = _weeklySalesState.asStateFlow()
 
+    sealed interface PaymentModesState {
+        data object Loading : PaymentModesState
+        data class Success(val items: List<PaymentModeData>) : PaymentModesState
+        data class Error(val message: String) : PaymentModesState
+        data object Idle : PaymentModesState
+    }
+
+    private val _paymentModesState = MutableStateFlow<PaymentModesState>(PaymentModesState.Idle)
+    val paymentModesState = _paymentModesState.asStateFlow()
+
     // Quick actions data
     private val _quickActions = MutableStateFlow<List<QuickAction>>(getDefaultQuickActions())
     val quickActions = _quickActions.asStateFlow()
@@ -67,6 +77,7 @@ class DashboardViewModel(
         loadDrawerProfile()
         loadDashboardStats()
         loadWeeklySales()
+        loadPaymentModes()
         loadUnreadNotifications()
     }
 
@@ -143,6 +154,7 @@ class DashboardViewModel(
     fun refreshDashboard() {
         loadDashboardStats()
         loadWeeklySales()
+        loadPaymentModes()
         loadUnreadNotifications()
     }
 
@@ -159,6 +171,22 @@ class DashboardViewModel(
             }
         ) {
             apiRepository.getWeeklySales()
+        }
+    }
+
+    fun loadPaymentModes() {
+        executeRequest(
+            onLoading = { loading ->
+                if (loading) _paymentModesState.value = PaymentModesState.Loading
+            },
+            onSuccess = { items: List<PaymentModeData> ->
+                _paymentModesState.value = PaymentModesState.Success(items)
+            },
+            onError = { message ->
+                _paymentModesState.value = PaymentModesState.Error(message)
+            }
+        ) {
+            apiRepository.getPayModeAmountApp()
         }
     }
 

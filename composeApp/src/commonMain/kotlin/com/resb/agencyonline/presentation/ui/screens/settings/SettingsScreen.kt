@@ -1,15 +1,21 @@
 package com.resb.agencyonline.presentation.ui.screens.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.resb.agencyonline.presentation.ui.components.ResponsiveAppBar
@@ -50,10 +57,11 @@ fun SettingsScreen(viewModel: SettingsViewModel = org.koin.compose.koinInject())
         if (failure != null) snackbar.showSnackbar(failure.message)
     }
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFFF3F7FE)) {
         Column(Modifier.fillMaxSize()) {
             ResponsiveAppBar(
                 title = "Settings",
+                subtitle = "Business preferences and system setup",
                 actions = {
                     IconButton(onClick = viewModel::loadSettings) {
                         Icon(Icons.Default.Refresh, contentDescription = "Reload settings")
@@ -62,7 +70,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = org.koin.compose.koinInject())
             )
             androidx.compose.foundation.lazy.LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item {
                     SettingsCard("General settings") {
@@ -115,7 +123,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = org.koin.compose.koinInject())
                             viewModel.staffIncentiveProduction
                         ) { viewModel.staffIncentiveProduction = it }
                         ToggleSetting("RESB mode", viewModel.isResb) { viewModel.isResb = it }
-                        Button(onClick = viewModel::saveGeneralSettings) { Text("Save general settings") }
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = viewModel::saveGeneralSettings) { Text("Save general settings") }
                         when (val state = generalState) {
                             is SettingsViewModel.GeneralSettingsState.Loading -> Text(state.message)
                             is SettingsViewModel.GeneralSettingsState.Error -> Text(state.message, color = MaterialTheme.colorScheme.error)
@@ -140,7 +148,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = org.koin.compose.koinInject())
                         ToggleSetting("Scheme", viewModel.scheme) { viewModel.scheme = it }
                         ToggleSetting("Vehicle", viewModel.vehicle) { viewModel.vehicle = it }
                         ToggleSetting("Weight", viewModel.weight) { viewModel.weight = it }
-                        Button(onClick = viewModel::saveInventorySettings) { Text("Save inventory settings") }
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = viewModel::saveInventorySettings) { Text("Save inventory settings") }
                         when (val state = inventoryState) {
                             is SettingsViewModel.InventorySettingsState.Loading -> Text(state.message)
                             is SettingsViewModel.InventorySettingsState.Error -> Text(state.message, color = MaterialTheme.colorScheme.error)
@@ -164,12 +172,12 @@ fun SettingsScreen(viewModel: SettingsViewModel = org.koin.compose.koinInject())
                         }
                         ToggleSetting("Compact mode", viewModel.compactMode) { viewModel.compactMode = it }
                         TextSetting("Language", viewModel.language) { viewModel.language = it }
-                        Button(onClick = viewModel::savePreferences) { Text("Save preferences") }
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = viewModel::savePreferences) { Text("Save preferences") }
                     }
                 }
             }
-            SnackbarHost(snackbar)
         }
+        SnackbarHost(snackbar)
     }
 }
 
@@ -177,15 +185,29 @@ fun SettingsScreen(viewModel: SettingsViewModel = org.koin.compose.koinInject())
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         Column(
-            Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Settings, contentDescription = null)
-                Text(title, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val icon = when (title) {
+                    "General settings" -> Icons.Default.Business
+                    "Inventory settings" -> Icons.Default.Inventory
+                    else -> Icons.Default.Tune
+                }
+                Box(
+                    Modifier
+                        .size(42.dp)
+                        .background(Color(0xFFEAF2FF), RoundedCornerShape(13.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = Color(0xFF0753B1))
+                }
+                Text(title, style = MaterialTheme.typography.titleMedium, color = Color(0xFF092C64))
             }
             content()
         }
@@ -205,11 +227,14 @@ private fun NumberSetting(label: String, value: String, onChange: (String) -> Un
 @Composable
 private fun ToggleSetting(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFF5F8FE), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label)
+        Text(label, style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }

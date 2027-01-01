@@ -1,8 +1,13 @@
 package com.resb.agencyonline.presentation.ui.components
 
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +18,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
@@ -21,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.painterResource
@@ -42,6 +56,7 @@ object Breakpoints {
 }
 
 private val LocalToggleDrawer = staticCompositionLocalOf<() -> Unit> { {} }
+private val LocalCloseDrawer = staticCompositionLocalOf<() -> Unit> { {} }
 
 @Composable
 fun ResponsiveScaffold(
@@ -76,6 +91,23 @@ fun ResponsiveScaffold(
             }
         }
     }
+    val closeDrawer: () -> Unit = {
+        if (isDesktop) {
+            isDesktopDrawerVisible = false
+        } else {
+            onDrawerClose()
+            scope.launch { drawerState.close() }
+        }
+    }
+    val handleDrawerEscape: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { event ->
+        val drawerIsVisible = if (isDesktop) isDesktopDrawerVisible else drawerState.isOpen
+        if (drawerIsVisible && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+            closeDrawer()
+            true
+        } else {
+            false
+        }
+    }
     val appContent: @Composable () -> Unit = {
         CompositionLocalProvider(LocalToggleDrawer provides toggleDrawer) {
             Scaffold(
@@ -99,32 +131,36 @@ fun ResponsiveScaffold(
     }
 
     if (isDesktop) {
-        Row(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize().onPreviewKeyEvent(handleDrawerEscape)) {
             if (isDesktopDrawerVisible) {
-                ResponsiveDrawer(
-                    currentDestination = currentDestination,
-                    onDestinationClick = onDestinationClick,
-                    modifier = Modifier.width(responsiveDrawerWidth),
-                    content = drawerContent,
-                )
+                CompositionLocalProvider(LocalCloseDrawer provides closeDrawer) {
+                    ResponsiveDrawer(
+                        currentDestination = currentDestination,
+                        onDestinationClick = onDestinationClick,
+                        modifier = Modifier.width(responsiveDrawerWidth),
+                        content = drawerContent,
+                    )
+                }
             }
             Box(Modifier.weight(1f)) { appContent() }
         }
     } else {
         ModalNavigationDrawer(
+            modifier = Modifier.onPreviewKeyEvent(handleDrawerEscape),
             drawerState = drawerState,
             gesturesEnabled = !isDesktop,
             drawerContent = {
-                ResponsiveDrawer(
-                    currentDestination = currentDestination,
-                    onDestinationClick = { destination ->
-                        onDestinationClick(destination)
-                        onDrawerClose()
-                        scope.launch { drawerState.close() }
-                    },
-                    modifier = Modifier.width(responsiveDrawerWidth),
-                    content = drawerContent,
-                )
+                CompositionLocalProvider(LocalCloseDrawer provides closeDrawer) {
+                    ResponsiveDrawer(
+                        currentDestination = currentDestination,
+                        onDestinationClick = { destination ->
+                            onDestinationClick(destination)
+                            closeDrawer()
+                        },
+                        modifier = Modifier.width(responsiveDrawerWidth),
+                        content = drawerContent,
+                    )
+                }
             },
             content = appContent,
         )
@@ -138,71 +174,26 @@ fun ResponsiveDrawer(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.((MainDestination) -> Unit) -> Unit,
 ) {
-    val scrollState = rememberScrollState()
     ModalDrawerSheet(
         modifier = modifier
             .fillMaxHeight()
-            .background(Color(0xFFF7FAFF)),
+            .background(Color.Transparent),
         drawerShape = RoundedCornerShape(topEnd = 0.dp, bottomEnd = 0.dp),
+        drawerContainerColor = Color.Transparent,
+        drawerTonalElevation = 0.dp,
+        windowInsets = WindowInsets(0.dp),
     ) {
-        Column(
-            modifier = Modifier
+        Box(
+            Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF0052CC), Color(0xFF0038A8), Color(0xFF001F60)),
+                    ),
+                ),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(108.dp)
-                    .background(Brush.linearGradient(listOf(Color(0xFF0875DD), Color(0xFF03458E)))),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(Res.drawable.allbillgo_logo),
-                    contentDescription = "AllbillGo",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp)
-                        .height(72.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-            ) {
+            Column(Modifier.fillMaxSize()) {
                 content(onDestinationClick)
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF0875DD), Color(0xFF03458E))))
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Powered by AllbillGo",
-                    fontSize = 13.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "Smart Billing | Faster Business",
-                    fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.88f),
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "© ${currentLocalDate().year} All Rights Reserved",
-                    fontSize = 10.sp,
-                    color = Color.White.copy(alpha = 0.78f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 3.dp),
-                )
             }
         }
     }
@@ -317,7 +308,6 @@ fun ResponsiveAppBar(
     )
 }
 
-// Drawer navigation items grouped by category
 @Composable
 fun DrawerNavigationContent(
     currentDestination: MainDestination,
@@ -339,361 +329,382 @@ fun DrawerNavigationContent(
     onBranchSelected: (String) -> Unit = {},
     onLogout: () -> Unit = {},
 ) {
-    val groups = listOf(
-        DrawerGroup(
-            "Masters",
-            androidx.compose.material.icons.Icons.Default.Layers,
-            listOf(
-                "Item" to (MainDestination.MenuItems() to androidx.compose.material.icons.Icons.Default.Inventory),
-                "Item Categories" to (MainDestination.MenuCategories() to androidx.compose.material.icons.Icons.Default.Category),
-                "Item Category Groups" to (MainDestination.ItemCategoryGroups() to androidx.compose.material.icons.Icons.Default.Layers),
-                "Item Group" to (MainDestination.MenuSettings() to androidx.compose.material.icons.Icons.Default.RestaurantMenu),
-                "Customers" to (MainDestination.Customers() to androidx.compose.material.icons.Icons.Default.People),
-                "Schemes" to (MainDestination.Schemes() to androidx.compose.material.icons.Icons.Default.LocalOffer),
-                "Staff" to (MainDestination.StaffManagement() to androidx.compose.material.icons.Icons.Default.Badge),
-                "Roles" to (MainDestination.RoleManagement() to androidx.compose.material.icons.Icons.Default.Security),
-                "Areas" to (MainDestination.AreaManagement() to androidx.compose.material.icons.Icons.Default.Map),
-                "Counters" to (MainDestination.CounterManagement() to androidx.compose.material.icons.Icons.Default.PointOfSale),
-                "Vehicles" to (MainDestination.VehicleManagement() to androidx.compose.material.icons.Icons.Default.LocalShipping),
-            ),
-        ),
-        DrawerGroup(
-            "Inventory Settings",
-            androidx.compose.material.icons.Icons.Default.Inventory,
-            listOf(
-                "General Settings" to (MainDestination.Settings() to androidx.compose.material.icons.Icons.Default.Settings),
-                "Godowns" to (MainDestination.Godowns() to androidx.compose.material.icons.Icons.Default.Warehouse),
-                "Physical Stock" to (MainDestination.PhysicalStock() to androidx.compose.material.icons.Icons.Default.Inventory2),
-            ),
-        ),
-        DrawerGroup(
-            "Accounts Entry",
-            androidx.compose.material.icons.Icons.Default.AccountBalance,
-            listOf(
-                "Ledger" to (MainDestination.Ledger() to androidx.compose.material.icons.Icons.Default.AccountBalanceWallet),
-                "Vouchers" to (MainDestination.VoucherManagement() to androidx.compose.material.icons.Icons.Default.Receipt),
-            ),
-        ),
-        DrawerGroup(
-            "Sales",
-            androidx.compose.material.icons.Icons.Default.PointOfSale,
-            listOf(
-                "Sales History" to (MainDestination.Sales() to androidx.compose.material.icons.Icons.Default.ReceiptLong),
-            ),
-        ),
-        DrawerGroup(
-            "Day Entry",
-            androidx.compose.material.icons.Icons.Default.CalendarMonth,
-            listOf(
-                "Day Close" to (MainDestination.DayClose() to androidx.compose.material.icons.Icons.Default.PointOfSale),
-            ),
-        ),
-        DrawerGroup(
-            "Inventory Transaction",
-            androidx.compose.material.icons.Icons.Default.SwapHoriz,
-            listOf(
-                "Transactions" to (MainDestination.Transactions() to androidx.compose.material.icons.Icons.Default.ReceiptLong),
-            ),
-        ),
-        DrawerGroup(
-            "Reports",
-            androidx.compose.material.icons.Icons.Default.Analytics,
-            listOf("Reports" to (MainDestination.Reports() to androidx.compose.material.icons.Icons.Default.BarChart)),
-        ),
-        DrawerGroup(
-            "Support",
-            androidx.compose.material.icons.Icons.Default.SupportAgent,
-            listOf(
-                "Notifications" to (MainDestination.Notifications() to androidx.compose.material.icons.Icons.Default.Notifications),
-                "Backup & Sync" to (MainDestination.BackupSync() to androidx.compose.material.icons.Icons.Default.Backup),
-            ),
-        ),
-    )
-    var expandedGroups by remember { mutableStateOf(setOf<String>()) }
-    var collapsedGroups by remember { mutableStateOf(setOf<String>()) }
-    var branchMenuExpanded by remember { mutableStateOf(false) }
-    val profileBackground = Brush.linearGradient(listOf(Color(0xFF078FEA), Color(0xFF0753B1)))
-    val isAdmin = roleName.equals("Admin", ignoreCase = true) ||
-        roleName.equals("RESBADMIN", ignoreCase = true)
-    val branchOptions = buildBranchOptions(branches, companyMasterCode, companyName)
+    val menu = remember(unreadNotifications) { drawerMenuItems(unreadNotifications) }
+    val logoutNode = remember { DrawerMenuNode("logout", "Logout", Icons.Default.Logout) }
+    var expandedKeys by remember(currentDestination) {
+        mutableStateOf(
+            menu.flatMap { it.expandedKeysFor(currentDestination) }.toSet(),
+        )
+    }
+    val allMenuNodes = remember(menu, logoutNode) { menu.flatMap { it.allNodes() } + logoutNode }
+    val focusRequesters = remember(allMenuNodes) {
+        allMenuNodes.associate { it.key to FocusRequester() }
+    }
+    val initialHighlightedKey = remember(menu, currentDestination) {
+        menu.asSequence().flatMap { it.allNodes().asSequence() }
+            .firstOrNull { it.destination == currentDestination }?.key
+    }
+    var keyboardHighlightedKey by remember(currentDestination) {
+        mutableStateOf(initialHighlightedKey)
+    }
+    val closeDrawer = LocalCloseDrawer.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(
-            modifier = Modifier
+    fun focusItem(node: DrawerMenuNode) {
+        keyboardHighlightedKey = node.key
+        focusRequesters[node.key]?.requestFocus()
+    }
+
+    fun activateItem(node: DrawerMenuNode) {
+        focusItem(node)
+        when {
+            node.key == logoutNode.key -> onLogout()
+            node.children.isNotEmpty() -> {
+                expandedKeys = if (node.key in expandedKeys) expandedKeys - node.key else expandedKeys + node.key
+            }
+            else -> node.destination?.let(onDestinationClick)
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0052CC), Color(0xFF0038A8), Color(0xFF001F60)))),
+    ) {
+        Column(
+            Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(profileBackground)
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    androidx.compose.material.icons.Icons.Default.Store,
-                    contentDescription = null,
-                    tint = Color(0xFF0753B1),
-                    modifier = Modifier.size(29.dp),
-                )
-            }
-            Column(Modifier.weight(1f).padding(start = 11.dp)) {
-                Text(
-                    text = when {
-                        companyName != null -> companyName
-                        companyLoading -> "Loading company..."
-                        else -> "Company profile unavailable"
-                    },
-                    color = Color.White,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = when {
-                        staffName != null -> "${roleName.orEmpty().ifBlank { "Staff" }} - $staffName"
-                        staffLoading -> "Loading account..."
-                        else -> "Account unavailable"
-                    },
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!roleName.isNullOrBlank()) {
-                    Text(
-                        roleName,
-                        color = Color(0xFF145324),
-                        fontSize = 10.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF87F39A))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-            }
-            Icon(
-                androidx.compose.material.icons.Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = Color.White,
+            androidx.compose.foundation.Image(
+                painter = painterResource(Res.drawable.allbillgo_logo),
+                contentDescription = "AllBillGo logo",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.height(42.dp).widthIn(max = 160.dp),
             )
         }
-        if (profileError != null) {
-            TextButton(
-                onClick = onProfileRetry,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text("Profile unavailable - Retry", color = Color(0xFF0753B1), fontSize = 11.sp)
-            }
-        }
-        if (isAdmin && (branchLoading || branchError != null || branchOptions.isNotEmpty())) {
-            if (branchLoading) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            } else if (branchError != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        branchError,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onBranchRetry) { Text("Retry") }
-                }
-            }
-            if (branchOptions.isNotEmpty()) {
-                val selectedBranchName = branchOptions
-                    .firstOrNull { it.branch_code == selectedBranchCode }
-                    ?.company_name
-                    ?: selectedBranchCode
-                Box {
-                    OutlinedButton(
-                        onClick = { branchMenuExpanded = true },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            "Branch: $selectedBranchName",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = branchMenuExpanded,
-                        onDismissRequest = { branchMenuExpanded = false },
-                    ) {
-                        branchOptions.forEach { branch ->
-                            DropdownMenuItem(
-                                text = { Text(branch.company_name) },
-                                onClick = {
-                                    branchMenuExpanded = false
-                                    onBranchSelected(branch.branch_code)
-                                },
-                            )
+
+        Surface(
+            Modifier.weight(1f).fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            color = Color.White,
+            shadowElevation = 8.dp,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) {
+                            false
+                        } else {
+                            val visibleItems = menu.flatMap { it.visibleNodes(expandedKeys) } + logoutNode
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    drawerKeyboardTarget(
+                                        visibleItems.map { it.key },
+                                        keyboardHighlightedKey,
+                                        menu.asSequence().flatMap { it.allNodes().asSequence() }
+                                            .firstOrNull { it.destination == currentDestination }?.key,
+                                        1,
+                                    )?.let { key -> visibleItems.firstOrNull { it.key == key }?.let(::focusItem) }
+                                    true
+                                }
+                                Key.DirectionUp -> {
+                                    drawerKeyboardTarget(
+                                        visibleItems.map { it.key },
+                                        keyboardHighlightedKey,
+                                        menu.asSequence().flatMap { it.allNodes().asSequence() }
+                                            .firstOrNull { it.destination == currentDestination }?.key,
+                                        -1,
+                                    )?.let { key -> visibleItems.firstOrNull { it.key == key }?.let(::focusItem) }
+                                    true
+                                }
+                                Key.Home -> {
+                                    visibleItems.firstOrNull()?.let(::focusItem)
+                                    true
+                                }
+                                Key.MoveEnd -> {
+                                    visibleItems.lastOrNull()?.let(::focusItem)
+                                    true
+                                }
+                                Key.Enter, Key.Spacebar -> {
+                                    val activeKey = keyboardHighlightedKey
+                                        ?: menu.asSequence().flatMap { it.allNodes().asSequence() }
+                                            .firstOrNull { it.destination == currentDestination }?.key
+                                    visibleItems.firstOrNull { it.key == activeKey }?.let(::activateItem)
+                                    true
+                                }
+                                Key.Escape -> {
+                                    closeDrawer()
+                                    true
+                                }
+                                else -> false
+                            }
                         }
                     }
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                menu.forEachIndexed { index, node ->
+                    DrawerMenuNodeItem(
+                        node = node,
+                        currentDestination = currentDestination,
+                        expandedKeys = expandedKeys,
+                        onActivate = ::activateItem,
+                        focusRequesters = focusRequesters,
+                        keyboardHighlightedKey = keyboardHighlightedKey,
+                        onFocused = { key -> keyboardHighlightedKey = key },
+                    )
+                    if (index < menu.lastIndex) {
+                        HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
+                    }
                 }
+                Spacer(Modifier.height(8.dp))
+                DrawerMenuRow(
+                    label = "Logout",
+                    icon = Icons.Default.Logout,
+                    selected = false,
+                    depth = 0,
+                    keyboardHighlighted = keyboardHighlightedKey == logoutNode.key,
+                    focusRequester = focusRequesters.getValue(logoutNode.key),
+                    onFocused = { keyboardHighlightedKey = logoutNode.key },
+                    onClick = { activateItem(logoutNode) },
+                    contentColor = Color(0xFFE11D2A),
+                )
             }
         }
 
-        DrawerRouteItem(
-            label = "Dashboard",
-            icon = androidx.compose.material.icons.Icons.Default.Dashboard,
-            selected = currentDestination == MainDestination.Dashboard,
-            onClick = { onDestinationClick(MainDestination.Dashboard()) },
-        )
-        groups.forEach { group ->
-            val hasSelectedDestination = group.items.any { it.second.first == currentDestination }
-            val isExpanded = group.title !in collapsedGroups &&
-                (group.title in expandedGroups || hasSelectedDestination)
-            DrawerGroupItem(
-                group = group,
-                expanded = isExpanded,
-                selected = hasSelectedDestination,
-                onClick = {
-                    if (isExpanded) {
-                        collapsedGroups = collapsedGroups + group.title
-                    } else {
-                        collapsedGroups = collapsedGroups - group.title
-                        expandedGroups = expandedGroups + group.title
-                    }
-                },
-            )
-            if (isExpanded) {
-                group.items.forEach { (label, destinationAndIcon) ->
-                    val (destination, icon) = destinationAndIcon
-                    DrawerRouteItem(
-                        label = label,
-                        icon = icon,
-                        selected = destination == currentDestination,
-                        badgeCount = if (destination == MainDestination.Notifications && unreadNotifications > 0) unreadNotifications else null,
-                        nested = true,
-                        onClick = { onDestinationClick(destination) },
-                    )
-                }
-            }
-        }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFFFE9E9))
-                .clickable(onClick = onLogout)
-                .padding(horizontal = 13.dp, vertical = 11.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                androidx.compose.material.icons.Icons.Default.Logout,
-                contentDescription = null,
-                tint = Color(0xFFD52F35),
-            )
-            Text(
-                "Logout",
-                Modifier.weight(1f).padding(start = 12.dp),
-                color = Color(0xFFD52F35),
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                fontSize = 14.sp,
-            )
-            Icon(
-                androidx.compose.material.icons.Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = Color(0xFFD52F35),
-            )
+            Icon(Icons.Default.BarChart, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
+            Text("AllBillGo  ·  Smart Business Solution", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
         }
     }
 }
 
-private data class DrawerGroup(
-    val title: String,
+private data class DrawerMenuNode(
+    val key: String,
+    val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val items: List<Pair<String, Pair<MainDestination, androidx.compose.ui.graphics.vector.ImageVector>>>,
+    val destination: MainDestination? = null,
+    val children: List<DrawerMenuNode> = emptyList(),
+    val badgeCount: Int? = null,
 )
 
+internal fun drawerKeyboardTarget(
+    visibleKeys: List<String>,
+    highlightedKey: String?,
+    currentDestinationKey: String?,
+    direction: Int,
+): String? {
+    if (visibleKeys.isEmpty()) return null
+    val selectedIndex = visibleKeys.indexOf(highlightedKey).takeIf { it >= 0 }
+        ?: visibleKeys.indexOf(currentDestinationKey).coerceAtLeast(0)
+    return visibleKeys[(selectedIndex + direction).coerceIn(0, visibleKeys.lastIndex)]
+}
+
 @Composable
-private fun DrawerGroupItem(
-    group: DrawerGroup,
-    expanded: Boolean,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun DrawerMenuNodeItem(
+    node: DrawerMenuNode,
+    currentDestination: MainDestination,
+    expandedKeys: Set<String>,
+    onActivate: (DrawerMenuNode) -> Unit,
+    focusRequesters: Map<String, FocusRequester>,
+    keyboardHighlightedKey: String?,
+    onFocused: (String) -> Unit,
+    depth: Int = 0,
 ) {
-    val contentColor = if (selected) Color(0xFF0753B1) else Color(0xFF27354D)
+    val selected = node.contains(currentDestination)
+    val expanded = node.key in expandedKeys
+    val isGroup = node.children.isNotEmpty()
+    DrawerMenuRow(
+        label = node.label,
+        icon = node.icon,
+        selected = selected,
+        depth = depth,
+        expanded = expanded.takeIf { isGroup },
+        badgeCount = node.badgeCount,
+        keyboardHighlighted = keyboardHighlightedKey == node.key,
+        focusRequester = focusRequesters.getValue(node.key),
+        onFocused = { onFocused(node.key) },
+        onClick = { onActivate(node) },
+    )
+    if (isGroup && expanded) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 8.dp),
+        ) {
+            node.children.forEach { child ->
+                DrawerMenuNodeItem(
+                    node = child,
+                    currentDestination = currentDestination,
+                    expandedKeys = expandedKeys,
+                    onActivate = onActivate,
+                    focusRequesters = focusRequesters,
+                    keyboardHighlightedKey = keyboardHighlightedKey,
+                    onFocused = onFocused,
+                    depth = depth + 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerMenuRow(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    depth: Int,
+    onClick: () -> Unit,
+    expanded: Boolean? = null,
+    badgeCount: Int? = null,
+    keyboardHighlighted: Boolean = false,
+    focusRequester: FocusRequester,
+    onFocused: () -> Unit,
+    contentColor: Color = if (selected) Color(0xFF0753B1) else Color(0xFF27354D),
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    var hasFocus by remember { mutableStateOf(false) }
+    val rowShape = RoundedCornerShape(10.dp)
+    val rowBackground = when {
+        selected -> Color(0xFFDDEEFF)
+        keyboardHighlighted || isHovered || hasFocus -> Color(0xFFF1F5F9)
+        else -> Color.Transparent
+    }
+
     Row(
-        modifier = Modifier
+        Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (selected) Color(0xFFDDEEFF) else Color.Transparent)
+            .padding(start = (depth * 8).dp)
+            .clip(rowShape)
+            .background(rowBackground)
+            .then(if (hasFocus) Modifier.border(1.dp, Color(0xFF0753B1), rowShape) else Modifier)
+            .focusRequester(focusRequester)
+            .onFocusChanged { focusState ->
+                hasFocus = focusState.isFocused
+                if (focusState.isFocused) onFocused()
+            }
+            .hoverable(interactionSource)
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 11.dp),
+            .padding(horizontal = 12.dp, vertical = if (depth == 0) 11.dp else 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(group.icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(if (depth == 0) 21.dp else 18.dp))
         Text(
-            group.title,
-            Modifier.weight(1f).padding(start = 13.dp),
-            fontSize = 14.sp,
-            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium,
+            label,
+            Modifier.weight(1f).padding(start = 12.dp),
+            fontSize = if (depth == 0) 14.sp else 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(
-            if (expanded) androidx.compose.material.icons.Icons.Default.ExpandLess else androidx.compose.material.icons.Icons.Default.ChevronRight,
-            contentDescription = if (expanded) "Collapse ${group.title}" else "Expand ${group.title}",
-            tint = contentColor,
-        )
-    }
-}
-
-@Composable
-private fun DrawerRouteItem(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    badgeCount: Int? = null,
-    nested: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val contentColor = if (selected) Color(0xFF073985) else Color(0xFF27354D)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = if (nested) 18.dp else 0.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) Color(0xFFBDE0FF) else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
-        Text(
-            label,
-            Modifier.weight(1f).padding(start = 13.dp),
-            fontSize = 14.sp,
-            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
-            color = contentColor,
-        )
+        expanded?.let {
+            Icon(
+                if (it) Icons.Default.ExpandLess else Icons.Default.ChevronRight,
+                contentDescription = if (it) "Collapse $label" else "Expand $label",
+                tint = contentColor,
+            )
+        }
         if (badgeCount != null && badgeCount > 0) {
             Badge {
                 Text(if (badgeCount > 99) "99+" else badgeCount.toString(), fontSize = 10.sp)
             }
-        } else if (!nested) {
-            Icon(
-                androidx.compose.material.icons.Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = contentColor,
-            )
         }
     }
 }
+
+private fun DrawerMenuNode.allNodes(): List<DrawerMenuNode> =
+    listOf(this) + children.flatMap { it.allNodes() }
+
+private fun DrawerMenuNode.visibleNodes(expandedKeys: Set<String>): List<DrawerMenuNode> =
+    listOf(this) + if (key in expandedKeys) children.flatMap { it.visibleNodes(expandedKeys) } else emptyList()
+
+private fun DrawerMenuNode.contains(destination: MainDestination): Boolean =
+    this.destination == destination || children.any { it.contains(destination) }
+
+private fun DrawerMenuNode.expandedKeysFor(destination: MainDestination): Set<String> =
+    if (children.isNotEmpty() && contains(destination)) {
+        setOf(key) + children.flatMap { it.expandedKeysFor(destination) }
+    } else {
+        emptySet()
+    }
+
+private fun drawerMenuItems(unreadNotifications: Int): List<DrawerMenuNode> = listOf(
+    DrawerMenuNode("dashboard", "Dashboard", Icons.Default.Dashboard, MainDestination.Dashboard),
+    DrawerMenuNode(
+        "masters", "Masters", Icons.Default.Layers,
+        children = listOf(
+            DrawerMenuNode(
+                "master-accounts", "Accounts", Icons.Default.AccountBalance,
+                children = listOf(
+                    DrawerMenuNode("ledger", "Ledger", Icons.Default.AccountBalanceWallet, MainDestination.Ledger),
+                    DrawerMenuNode("groups", "Group", Icons.Default.GroupWork, MainDestination.Groups),
+                ),
+            ),
+            DrawerMenuNode(
+                "master-inventory", "Inventory", Icons.Default.Inventory2,
+                children = listOf(
+                    DrawerMenuNode("items", "Item", Icons.Default.Factory, MainDestination.MenuItems),
+                    DrawerMenuNode("item-categories", "Item Category", Icons.Default.Category, MainDestination.MenuCategories),
+                    DrawerMenuNode("item-category-groups", "Item Category Group", Icons.Default.Folder, MainDestination.ItemCategoryGroups),
+                    DrawerMenuNode("item-groups", "Item Group", Icons.Default.GridView, MainDestination.MenuSettings),
+                    DrawerMenuNode("menu-management", "Menu Management", Icons.Default.RestaurantMenu, MainDestination.MenuManagement),
+                ),
+            ),
+            DrawerMenuNode(
+                "master-other", "Other", Icons.Default.TrackChanges,
+                children = listOf(
+                    DrawerMenuNode("staff", "Staff", Icons.Default.Person, MainDestination.StaffManagement),
+                    DrawerMenuNode("godowns", "Godown", Icons.Default.Store, MainDestination.Godowns),
+                    DrawerMenuNode("customers", "Customer", Icons.Default.People, MainDestination.Customers),
+                    DrawerMenuNode("schemes", "Scheme", Icons.Default.LocalOffer, MainDestination.Schemes),
+                    DrawerMenuNode("vehicles", "Vehicles", Icons.Default.DirectionsCar, MainDestination.VehicleManagement),
+                    DrawerMenuNode("areas", "Area", Icons.Default.Place, MainDestination.AreaManagement),
+                    DrawerMenuNode("vouchers", "Vouchers", Icons.Default.ReceiptLong, MainDestination.VoucherManagement),
+                    DrawerMenuNode("roles", "Roles", Icons.Default.AdminPanelSettings, MainDestination.RoleManagement),
+                    DrawerMenuNode("counters", "Counters", Icons.Default.PointOfSale, MainDestination.CounterManagement),
+                ),
+            ),
+        ),
+    ),
+    DrawerMenuNode(
+        "transaction", "Transaction", Icons.Default.SyncAlt,
+        children = listOf(
+            DrawerMenuNode(
+                "transaction-accounts", "Accounts", Icons.Default.AccountBox,
+                children = listOf(
+                    DrawerMenuNode("day-entry", "Day Entry", Icons.Default.EventNote, MainDestination.DayClose),
+                ),
+            ),
+            DrawerMenuNode(
+                "transaction-inventory", "Inventory", Icons.Default.Inventory,
+                children = listOf(
+                    DrawerMenuNode("purchase-entry", "Purchase Entry", Icons.Default.ShoppingCart, MainDestination.PurchaseEntry),
+                    DrawerMenuNode("sales-entry", "Sales Entry", Icons.Default.PointOfSale, MainDestination.SalesEntry),
+                    DrawerMenuNode("sales", "Sales", Icons.Default.ReceiptLong, MainDestination.Sales),
+                    DrawerMenuNode("physical-stock", "Physical Stock", Icons.Default.FactCheck, MainDestination.PhysicalStock),
+                    DrawerMenuNode("stock-journal", "Stock Journal", Icons.Default.SwapHoriz, MainDestination.Transactions),
+                ),
+            ),
+        ),
+    ),
+    DrawerMenuNode("inventory-settings", "Inventory Settings", Icons.Default.Inbox, MainDestination.Inventory),
+    DrawerMenuNode("reports", "Reports", Icons.Default.BarChart, MainDestination.Reports),
+    DrawerMenuNode(
+        "notifications", "Notifications", Icons.Default.Notifications, MainDestination.Notifications,
+        badgeCount = unreadNotifications.takeIf { it > 0 },
+    ),
+    DrawerMenuNode("settings", "Settings", Icons.Default.Settings, MainDestination.Settings),
+    DrawerMenuNode("backup-sync", "Backup & Restore", Icons.Default.CloudSync, MainDestination.BackupSync),
+)
 
 @Composable
 fun DrawerSectionHeader(title: String) {

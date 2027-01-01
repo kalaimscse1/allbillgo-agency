@@ -20,12 +20,15 @@ sealed interface AppDestination {
 sealed interface MainDestination {
     data object Dashboard : MainDestination { operator fun invoke() = this }
     data object Sales : MainDestination { operator fun invoke() = this }
+    data object SalesEntry : MainDestination { operator fun invoke() = this }
+    data object PurchaseEntry : MainDestination { operator fun invoke() = this }
     data object Inventory : MainDestination { operator fun invoke() = this }
     data object Transactions : MainDestination { operator fun invoke() = this }
     data object PhysicalStock : MainDestination { operator fun invoke() = this }
     data object Products : MainDestination { operator fun invoke() = this }
     data object Godowns : MainDestination { operator fun invoke() = this }
     data object Ledger : MainDestination { operator fun invoke() = this }
+    data object Groups : MainDestination { operator fun invoke() = this }
     data object Schemes : MainDestination { operator fun invoke() = this }
     data object Customers : MainDestination { operator fun invoke() = this }
     data object DayClose : MainDestination { operator fun invoke() = this }
@@ -44,6 +47,13 @@ sealed interface MainDestination {
     data object CounterManagement : MainDestination { operator fun invoke() = this }
     data object Notifications : MainDestination { operator fun invoke() = this }
     data object BackupSync : MainDestination { operator fun invoke() = this }
+}
+
+internal fun <T> stackAfterDestinationSelection(stack: List<T>, destination: T): List<T> {
+    if (stack.lastOrNull() == destination) return stack
+
+    val existingIndex = stack.indexOfLast { it == destination }
+    return if (existingIndex >= 0) stack.take(existingIndex + 1) else stack + destination
 }
 
 class AppNavigator(componentContext: ComponentContext) {
@@ -92,12 +102,15 @@ class AppNavigator(componentContext: ComponentContext) {
                 when (destination) {
                     MainDestination.Dashboard -> DashboardComponent(childContext)
                     MainDestination.Sales -> SalesComponent(childContext)
+                    MainDestination.SalesEntry -> SalesEntryComponent(childContext)
+                    MainDestination.PurchaseEntry -> PurchaseEntryComponent(childContext)
                     MainDestination.Inventory -> InventoryComponent(childContext)
                     MainDestination.Transactions -> TransactionsComponent(childContext)
                     MainDestination.PhysicalStock -> PhysicalStockComponent(childContext)
                     MainDestination.Products -> ProductsComponent(childContext)
                     MainDestination.Godowns -> GodownsComponent(childContext)
                     MainDestination.Ledger -> LedgerComponent(childContext)
+                    MainDestination.Groups -> GroupsComponent(childContext)
                     MainDestination.Schemes -> SchemesComponent(childContext)
                     MainDestination.Customers -> CustomersComponent(childContext)
                     MainDestination.DayClose -> DayCloseComponent(childContext)
@@ -120,7 +133,7 @@ class AppNavigator(componentContext: ComponentContext) {
             }
 
         fun navigateTo(destination: MainDestination) {
-            router.push(destination)
+            router.navigate { stack -> stackAfterDestinationSelection(stack, destination) }
         }
 
         fun pop() {
@@ -147,6 +160,14 @@ class AppNavigator(componentContext: ComponentContext) {
         MainChild, ComponentContext by componentContext {
         override val destination = MainDestination.Sales
     }
+    class SalesEntryComponent(componentContext: ComponentContext) :
+        MainChild, ComponentContext by componentContext {
+        override val destination = MainDestination.SalesEntry
+    }
+    class PurchaseEntryComponent(componentContext: ComponentContext) :
+        MainChild, ComponentContext by componentContext {
+        override val destination = MainDestination.PurchaseEntry
+    }
     class InventoryComponent(componentContext: ComponentContext) :
         MainChild, ComponentContext by componentContext {
         override val destination = MainDestination.Inventory
@@ -170,6 +191,10 @@ class AppNavigator(componentContext: ComponentContext) {
     class LedgerComponent(componentContext: ComponentContext) :
         MainChild, ComponentContext by componentContext {
         override val destination = MainDestination.Ledger
+    }
+    class GroupsComponent(componentContext: ComponentContext) :
+        MainChild, ComponentContext by componentContext {
+        override val destination = MainDestination.Groups
     }
     class SchemesComponent(componentContext: ComponentContext) :
         MainChild, ComponentContext by componentContext {

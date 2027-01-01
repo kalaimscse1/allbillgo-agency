@@ -2195,6 +2195,47 @@ data class SalesDetailsResponse(
     var weight:Double=0.0
 )
 
+@Serializable
+data class TblItemDetailsRequest(
+    val id: Long = 0,
+    val item_id: String,
+    val godown_id: String,
+    val party_member: String,
+    val party_id: String,
+    val bill_no: String,
+    val date: String,
+    val member: String,
+    val member_id: String,
+    val bag_per_amt: Double,
+    val bag_in: Double,
+    val bag_out: Double,
+    val weight_in: Double,
+    val weight_out: Double,
+    val amount_in: Double,
+    val amount_out: Double,
+    val transaction_id: String,
+)
+
+@Serializable
+data class TblItemDetailsResponse(
+    val id: Long,
+    val godown_id: String,
+    val item: TblMenuItemResponse,
+    val party_member: String,
+    val party_id: String,
+    val bill_no: String,
+    val date: String,
+    val member: String,
+    val member_id: String,
+    val bag_per_amt: Double,
+    val bag_in: Double,
+    val bag_out: Double,
+    val weight_in: Double,
+    val weight_out: Double,
+    val amount_in: Double,
+    val amount_out: Double,
+    val transaction: InvTransactionResponse,
+)
 
 @Serializable
 data class SalesReturnMasterResponse(
@@ -2604,6 +2645,13 @@ data class TblStaff(
     var commission: Double,
     var godown: TblGodown,
     var is_active: Long
+)
+
+@Serializable
+data class PaymentModeData(
+    val paymentMode: String,
+    val amount: Double,
+    val color: Long
 )
 
 @Serializable

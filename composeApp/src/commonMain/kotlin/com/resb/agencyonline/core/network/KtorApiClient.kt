@@ -582,6 +582,77 @@ class KtorApiClient(
         return get("master/ledger/checkExistsOrNot", mapOf("ledgerName" to name))
     }
 
+    override suspend fun getMasterLedgers(): ApiResponse<List<TblLedgerDetails>> =
+        get("master/ledger/getLedgersByIsActive")
+
+    override suspend fun createMasterLedger(request: TblLedgerRequest): ApiResponse<TblLedgerDetails> =
+        post("master/ledger/addLedger", request)
+
+    override suspend fun updateMasterLedger(id: String, request: TblLedgerRequest): ApiResponse<Boolean> =
+        putSucceeded("master/ledger/updateLedger/$id", request)
+
+    override suspend fun deleteMasterLedger(id: String): ApiResponse<Boolean> =
+        deleteSucceeded("master/ledger/deleteLedger/$id")
+
+    override suspend fun getNextMasterLedgerCode(): ApiResponse<Map<String, String>> =
+        get("master/ledger/getNextLedgerCode")
+
+    override suspend fun getMasterLedgerOrder(): ApiResponse<Map<String, Long>> =
+        get("master/ledger/getMaxOrderBy")
+
+    override suspend fun createMasterLedgerBalance(
+        request: TblInvLedgerBalance
+    ): ApiResponse<TblInvLedgerBalance> =
+        post("inv-ledger-balance/createLedgerBalance", request)
+
+    override suspend fun updateMasterLedgerBalance(
+        id: String,
+        request: TblInvLedgerBalance
+    ): ApiResponse<Int> {
+        val result: ApiResponse<Int> = put("inv-ledger-balance/updateLedgerBalance/$id", request)
+        return if (result.success && result.data == null) result.copy(data = 1) else result
+    }
+
+    override suspend fun getMasterBankDetails(ledgerName: String): ApiResponse<TblBankDetails> =
+        get("master/bankDetails/getBankDetailsByLedgerId/$ledgerName")
+
+    override suspend fun createMasterBankDetails(
+        request: TblBankDetails
+    ): ApiResponse<TblBankDetails> =
+        post("master/bankDetails/addBankDetails", request)
+
+    override suspend fun updateMasterBankDetails(
+        id: String,
+        request: TblBankDetails
+    ): ApiResponse<Int> {
+        val result: ApiResponse<Int> = put("master/bankDetails/updateBankDetails/$id", request)
+        return if (result.success && result.data == null) result.copy(data = 1) else result
+    }
+
+    override suspend fun getMasterGroups(): ApiResponse<List<TblGroupDetails>> =
+        get("master/group/getAllGroups")
+
+    override suspend fun createMasterGroup(request: TblGroupRequest): ApiResponse<TblGroupDetails> =
+        post("master/group/addGroup", request)
+
+    override suspend fun updateMasterGroup(id: String, request: TblGroupRequest): ApiResponse<Boolean> =
+        putSucceeded("master/group/updateGroup/$id", request)
+
+    override suspend fun deleteMasterGroup(id: String): ApiResponse<Boolean> =
+        deleteSucceeded("master/group/deleteGroupById/$id")
+
+    override suspend fun checkMasterGroupExists(name: String): ApiResponse<Boolean> =
+        get("master/group/checkExistsOrNot", mapOf("groupName" to name))
+
+    override suspend fun getMasterGroupNatures(): ApiResponse<List<TblGroupNature>> =
+        get("master/group/getGroupNatureByIsActive")
+
+    override suspend fun getNextMasterGroupCode(): ApiResponse<Map<String, String>> =
+        get("master/group/getNextGroupCode")
+
+    override suspend fun getMasterGroupOrder(): ApiResponse<Map<String, Long>> =
+        get("master/group/getMaxOrderBy")
+
     // Schemes
     override suspend fun getSchemes(page: Int, size: Int): ApiResponse<PaginatedResponse<Scheme>> {
         return getUnpaged("schemes/getByIsActive")
@@ -717,6 +788,34 @@ class KtorApiClient(
     override suspend fun deleteSalesDetails(id: Long): ApiResponse<Boolean> {
         return delete("sales-details/delete/$id")
     }
+
+    override suspend fun getSalesBatches(itemId: String): ApiResponse<List<TblBatchResponse>> =
+        get("batches/getBatchByItemId/$itemId")
+
+    override suspend fun updateSalesItemStock(itemId: String, quantity: Double): ApiResponse<Int> =
+        put("itemMaster/updateStockMinus/$itemId/$quantity", Unit)
+
+    override suspend fun updateSalesBatchStock(
+        batchNumber: String,
+        stockQuantity: Double,
+    ): ApiResponse<Int> =
+        get(
+            "batches/updateStockQtyByBatchNumber",
+            mapOf(
+                "batchNumber" to batchNumber,
+                "stockQty" to stockQuantity.toString(),
+            ),
+        )
+
+    override suspend fun createSalesItemMovements(
+        requests: List<TblItemDetailsRequest>,
+    ): ApiResponse<List<TblItemDetailsResponse>> =
+        post("itemDetails/createBulkItemDetails", requests)
+
+    override suspend fun savePurchaseWithDetails(
+        request: PurchaseWithDetailsRequest,
+    ): ApiResponse<PurchaseMasterResponse> =
+        post("purchases/saveWithDetails", request)
 
     // Settings
     override suspend fun getGeneralSettings(): ApiResponse<List<GeneralSettings>> {
@@ -1142,6 +1241,10 @@ class KtorApiClient(
 
     override suspend fun getWeeklySales(): ApiResponse<List<WeeklySalesData>> {
         return get("invDashboard/getWeeklySales")
+    }
+
+    override suspend fun getPayModeAmountApp(): ApiResponse<List<PaymentModeData>> {
+        return get("invDashboard/getPayModeAmountApp")
     }
 
     override suspend fun getStockReport(branchId: Long?, godownId: Long?): ApiResponse<List<StockReportItem>> {

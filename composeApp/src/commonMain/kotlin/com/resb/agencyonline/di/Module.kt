@@ -30,12 +30,14 @@ val appModule = module {
     factory { LoginViewModel(apiRepository = get(), localRepository = get()) }
     factory { DashboardViewModel(apiRepository = get(), localRepository = get()) }
     factory { SalesViewModel(apiRepository = get(), localRepository = get()) }
+    factory { PurchaseEntryViewModel(apiRepository = get(), localRepository = get()) }
     factory { InventoryViewModel(apiRepository = get(), localRepository = get()) }
     factory { TransactionViewModel(apiRepository = get(), localRepository = get()) }
     factory { PhysicalStockViewModel(apiRepository = get(), localRepository = get()) }
     factory { ProductViewModel(apiRepository = get(), localRepository = get()) }
     factory { GodownViewModel(apiRepository = get(), localRepository = get()) }
     factory { LedgerViewModel(apiRepository = get(), localRepository = get()) }
+    factory { LedgerMasterViewModel(apiRepository = get(), localRepository = get()) }
     factory { SchemeViewModel(apiRepository = get(), localRepository = get()) }
     factory { CustomerViewModel(apiRepository = get(), localRepository = get()) }
     factory { DayCloseViewModel(apiRepository = get(), localRepository = get()) }

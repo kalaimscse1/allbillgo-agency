@@ -76,6 +76,7 @@ fun ProductsScreen(
     var categoryMenu by remember { mutableStateOf(false) }
     var groupMenu by remember { mutableStateOf(false) }
     var taxMenu by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf(viewModel.searchQuery.orEmpty()) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -122,8 +123,11 @@ fun ProductsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedTextField(
-                            value = viewModel.searchQuery.orEmpty(),
-                            onValueChange = { viewModel.searchQuery = it },
+                            value = searchQuery,
+                            onValueChange = {
+                                searchQuery = it
+                                viewModel.searchQuery = it
+                            },
                             label = { Text("Search") },
                             placeholder = { Text("Search products...") },
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -173,7 +177,11 @@ fun ProductsScreen(
                     is ProductViewModel.ListState.Success -> {
                         PaginatedDataTable(
                             columns = columns,
-                            data = current.products.map { it.toRow() },
+                            data = current.products.map { it.toRow() }.filter { row ->
+                                val query = searchQuery.trim()
+                                query.isBlank() || row.name.contains(query, ignoreCase = true) ||
+                                    row.code.contains(query, ignoreCase = true)
+                            },
                             currentPage = current.currentPage,
                             totalPages = current.currentPage + if (current.hasMore) 2 else 1,
                             hasMore = current.hasMore,

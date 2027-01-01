@@ -129,6 +129,25 @@ interface ApiService {
 
     suspend fun addLedgerEntry(request: TblLedgerDetailIdRequest): ApiResponse<TblLedgerDetailsIdResponse>
     suspend fun checkLedgerExists(name: String): ApiResponse<Boolean>
+    suspend fun getMasterLedgers(): ApiResponse<List<TblLedgerDetails>>
+    suspend fun createMasterLedger(request: TblLedgerRequest): ApiResponse<TblLedgerDetails>
+    suspend fun updateMasterLedger(id: String, request: TblLedgerRequest): ApiResponse<Boolean>
+    suspend fun deleteMasterLedger(id: String): ApiResponse<Boolean>
+    suspend fun getNextMasterLedgerCode(): ApiResponse<Map<String, String>>
+    suspend fun getMasterLedgerOrder(): ApiResponse<Map<String, Long>>
+    suspend fun createMasterLedgerBalance(request: TblInvLedgerBalance): ApiResponse<TblInvLedgerBalance>
+    suspend fun updateMasterLedgerBalance(id: String, request: TblInvLedgerBalance): ApiResponse<Int>
+    suspend fun getMasterBankDetails(ledgerName: String): ApiResponse<TblBankDetails>
+    suspend fun createMasterBankDetails(request: TblBankDetails): ApiResponse<TblBankDetails>
+    suspend fun updateMasterBankDetails(id: String, request: TblBankDetails): ApiResponse<Int>
+    suspend fun getMasterGroups(): ApiResponse<List<TblGroupDetails>>
+    suspend fun createMasterGroup(request: TblGroupRequest): ApiResponse<TblGroupDetails>
+    suspend fun updateMasterGroup(id: String, request: TblGroupRequest): ApiResponse<Boolean>
+    suspend fun deleteMasterGroup(id: String): ApiResponse<Boolean>
+    suspend fun checkMasterGroupExists(name: String): ApiResponse<Boolean>
+    suspend fun getMasterGroupNatures(): ApiResponse<List<TblGroupNature>>
+    suspend fun getNextMasterGroupCode(): ApiResponse<Map<String, String>>
+    suspend fun getMasterGroupOrder(): ApiResponse<Map<String, Long>>
 
     // Schemes
     suspend fun getSchemes(page: Int = 0, size: Int = 20): ApiResponse<PaginatedResponse<Scheme>>
@@ -182,6 +201,14 @@ interface ApiService {
     suspend fun createSalesDetails(request: SalesDetailsRequest): ApiResponse<SalesDetailsResponse>
     suspend fun updateSalesDetails(id: Long, request: SalesDetailsRequest): ApiResponse<SalesDetailsResponse>
     suspend fun deleteSalesDetails(id: Long): ApiResponse<Boolean>
+    suspend fun getSalesBatches(itemId: String): ApiResponse<List<TblBatchResponse>>
+    suspend fun updateSalesItemStock(itemId: String, quantity: Double): ApiResponse<Int>
+    suspend fun updateSalesBatchStock(batchNumber: String, stockQuantity: Double): ApiResponse<Int>
+    suspend fun createSalesItemMovements(
+        requests: List<TblItemDetailsRequest>
+    ): ApiResponse<List<TblItemDetailsResponse>>
+
+    suspend fun savePurchaseWithDetails(request: PurchaseWithDetailsRequest): ApiResponse<PurchaseMasterResponse>
 
     // Settings
     suspend fun getGeneralSettings(): ApiResponse<List<GeneralSettings>>
@@ -308,6 +335,7 @@ interface ApiService {
     suspend fun getDashboardStats(): ApiResponse<DashboardStats>
     suspend fun getSalesReport(fromDate: String, toDate: String, branchId: Long? = null): ApiResponse<List<SalesDetailsReportResponse>>
     suspend fun getWeeklySales(): ApiResponse<List<WeeklySalesData>>
+    suspend fun getPayModeAmountApp(): ApiResponse<List<PaymentModeData>>
     suspend fun getStockReport(branchId: Long? = null, godownId: Long? = null): ApiResponse<List<StockReportItem>>
     suspend fun getOutstandingReport(): ApiResponse<List<OutstandingReportItem>>
 
