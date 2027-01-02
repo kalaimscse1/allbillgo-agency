@@ -57,8 +57,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -97,6 +105,26 @@ private val PurchaseRed = Color(0xFFE11D2A)
 private val PurchaseBorder = Color(0xFFD6DFEB)
 private val PurchaseText = Color(0xFF0F172A)
 private val PurchaseMuted = Color(0xFF64748B)
+
+internal fun purchaseFocusDirectionForTab(
+    key: Key,
+    eventType: KeyEventType,
+    isShiftPressed: Boolean,
+): FocusDirection? = when {
+    key != Key.Tab || eventType != KeyEventType.KeyDown -> null
+    isShiftPressed -> FocusDirection.Previous
+    else -> FocusDirection.Next
+}
+
+internal fun handlePurchaseTabKey(
+    key: Key,
+    eventType: KeyEventType,
+    isShiftPressed: Boolean,
+    moveFocus: (FocusDirection) -> Boolean,
+): Boolean {
+    val direction = purchaseFocusDirectionForTab(key, eventType, isShiftPressed) ?: return false
+    return moveFocus(direction)
+}
 
 @Composable
 fun PurchaseEntryScreen(viewModel: PurchaseEntryViewModel = koinInject()) {
@@ -278,12 +306,16 @@ private fun PurchaseEntryContent(
     val totalQuantity = lines.sumOf { it.quantity.toDoubleOrNull() ?: 0.0 }
     val isSaving = saveState is PurchaseEntrySaveState.Saving
     val wasSaved = saveState is PurchaseEntrySaveState.Saved
+    val focusManager = LocalFocusManager.current
 
     Column(
         Modifier.fillMaxSize()
             .background(Color(0xFFEDF4FD))
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .onPreviewKeyEvent { event ->
+                handlePurchaseTabKey(event.key, event.type, event.isShiftPressed, focusManager::moveFocus)
+            },
         verticalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 9.dp),
     ) {
         PurchaseWorkspaceHeader(
@@ -508,7 +540,7 @@ private fun PurchaseEntryHeader(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(2.25f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(Modifier.weight(2.1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Account Name", color = PurchaseText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Text("*", color = PurchaseRed, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -520,9 +552,12 @@ private fun PurchaseEntryHeader(
                         onSelectionCleared = onLedgerCleared,
                         modifier = Modifier.fillMaxWidth(),
                         showLabel = false,
+                        singleLine = false,
+                        focusBorderColor = PurchaseBlue,
+                        requestInitialFocus = true,
                     )
                 }
-                Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     PurchaseHeaderLabel("Enter Date")
                     PurchaseHeaderDateTimeField(
                         value = purchaseDate.toDisplayPurchaseDate(),
@@ -530,7 +565,7 @@ private fun PurchaseEntryHeader(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Column(Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     PurchaseHeaderLabel("Enter Time")
                     PurchaseHeaderDateTimeField(
                         value = purchaseTime,
@@ -539,7 +574,7 @@ private fun PurchaseEntryHeader(
                         readOnly = true,
                     )
                 }
-                SupplierInformationCard(supplier, Modifier.weight(2.35f))
+                SupplierInformationCard(supplier, Modifier.weight(2.1f))
             }
         } else {
             Column(
@@ -555,6 +590,9 @@ private fun PurchaseEntryHeader(
                         onSelectionCleared = onLedgerCleared,
                         modifier = Modifier.fillMaxWidth(),
                         showLabel = false,
+                        singleLine = false,
+                        focusBorderColor = PurchaseBlue,
+                        requestInitialFocus = true,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -632,8 +670,9 @@ private fun PurchaseHeaderDateTimeField(
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
             focusedContainerColor = Color.White,
             unfocusedContainerColor = Color.White,
-            focusedBorderColor = PurchaseGridBorder,
+            focusedBorderColor = PurchaseBlue,
             unfocusedBorderColor = PurchaseGridBorder,
+            cursorColor = PurchaseBlue,
         ),
     )
 }

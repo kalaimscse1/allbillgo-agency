@@ -57,6 +57,7 @@ object Breakpoints {
 
 private val LocalToggleDrawer = staticCompositionLocalOf<() -> Unit> { {} }
 private val LocalCloseDrawer = staticCompositionLocalOf<() -> Unit> { {} }
+private val LocalDrawerOpen = staticCompositionLocalOf { false }
 
 @Composable
 fun ResponsiveScaffold(
@@ -133,7 +134,10 @@ fun ResponsiveScaffold(
     if (isDesktop) {
         Row(Modifier.fillMaxSize().onPreviewKeyEvent(handleDrawerEscape)) {
             if (isDesktopDrawerVisible) {
-                CompositionLocalProvider(LocalCloseDrawer provides closeDrawer) {
+                CompositionLocalProvider(
+                    LocalCloseDrawer provides closeDrawer,
+                    LocalDrawerOpen provides isDesktopDrawerVisible,
+                ) {
                     ResponsiveDrawer(
                         currentDestination = currentDestination,
                         onDestinationClick = onDestinationClick,
@@ -150,7 +154,10 @@ fun ResponsiveScaffold(
             drawerState = drawerState,
             gesturesEnabled = !isDesktop,
             drawerContent = {
-                CompositionLocalProvider(LocalCloseDrawer provides closeDrawer) {
+                CompositionLocalProvider(
+                    LocalCloseDrawer provides closeDrawer,
+                    LocalDrawerOpen provides drawerState.isOpen,
+                ) {
                     ResponsiveDrawer(
                         currentDestination = currentDestination,
                         onDestinationClick = { destination ->
@@ -348,6 +355,7 @@ fun DrawerNavigationContent(
         mutableStateOf(initialHighlightedKey)
     }
     val closeDrawer = LocalCloseDrawer.current
+    val drawerOpen = LocalDrawerOpen.current
 
     fun focusItem(node: DrawerMenuNode) {
         keyboardHighlightedKey = node.key
@@ -359,9 +367,17 @@ fun DrawerNavigationContent(
         when {
             node.key == logoutNode.key -> onLogout()
             node.children.isNotEmpty() -> {
-                expandedKeys = if (node.key in expandedKeys) expandedKeys - node.key else expandedKeys + node.key
+                expandedKeys = drawerExpandedKeysAfterActivation(expandedKeys, node.key)
             }
             else -> node.destination?.let(onDestinationClick)
+        }
+    }
+
+    LaunchedEffect(drawerOpen, currentDestination) {
+        if (drawerOpen) {
+            val visibleItems = menu.flatMap { it.visibleNodes(expandedKeys) } + logoutNode
+            val targetKey = drawerInitialKeyboardTarget(visibleItems.map { it.key }, initialHighlightedKey)
+            visibleItems.firstOrNull { it.key == targetKey }?.let(::focusItem)
         }
     }
 
@@ -506,6 +522,12 @@ internal fun drawerKeyboardTarget(
         ?: visibleKeys.indexOf(currentDestinationKey).coerceAtLeast(0)
     return visibleKeys[(selectedIndex + direction).coerceIn(0, visibleKeys.lastIndex)]
 }
+
+internal fun drawerInitialKeyboardTarget(visibleKeys: List<String>, currentDestinationKey: String?): String? =
+    currentDestinationKey?.takeIf { it in visibleKeys } ?: visibleKeys.firstOrNull()
+
+internal fun drawerExpandedKeysAfterActivation(expandedKeys: Set<String>, groupKey: String): Set<String> =
+    if (groupKey in expandedKeys) expandedKeys - groupKey else expandedKeys + groupKey
 
 @Composable
 private fun DrawerMenuNodeItem(
